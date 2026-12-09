@@ -44,6 +44,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--dataset", required=True, choices=base.DATASETS)
     parser.add_argument(
+        "--variant",
+        choices=tuple(base.VARIANTS),
+        default="concat",
+        help="Embedding method: original per-slice concat or slices-as-channels.",
+    )
+    parser.add_argument(
         "--config",
         type=Path,
         default=None,
@@ -58,7 +64,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--seed", type=int, default=None)
-    base.add_hidden_layer_argument(parser)
     parser.add_argument(
         "--device",
         default="cuda" if torch.cuda.is_available() else "cpu",
@@ -93,8 +98,7 @@ def parse_args() -> argparse.Namespace:
 def suggest_hyperparams(trial: optuna.Trial) -> dict[str, Any]:
     epochs = trial.suggest_categorical("epochs", [20, 40])
     gamma = trial.suggest_categorical("scheduler_gamma", [1.0, 0.5])
-    hidden_layer = trial.suggest_categorical("hidden_layer", list(base.HIDDEN_LAYERS))
-    params: dict[str, Any] = {
+    return {
         "lr": trial.suggest_float("lr", 1e-4, 1e-2, log=True),
         "weight_decay": trial.suggest_categorical(
             "weight_decay", [0.0, 1e-4, 1e-3, 1e-2, 1e-1]
@@ -104,15 +108,7 @@ def suggest_hyperparams(trial: optuna.Trial) -> dict[str, Any]:
         "epochs": epochs,
         "scheduler_gamma": gamma,
         "scheduler_step_size": epochs if gamma == 1.0 else max(1, epochs // 2),
-        "hidden_layer": hidden_layer,
     }
-    if hidden_layer == "none":
-        params["num_hidden_layers"] = 1
-    else:
-        params["num_hidden_layers"] = trial.suggest_categorical(
-            "num_hidden_layers", [1, 2]
-        )
-    return params
 
 
 def apply_trial_params(
@@ -172,6 +168,8 @@ def write_training_config(
     output = copy.deepcopy(config)
     training = dict(output.get("training") or {})
     training.update(best_params)
+    if training.get("hidden_layer", "none") == "none":
+        training.pop("num_hidden_layers", None)
     # Keep seed if present in the source config / leave unset otherwise.
     if "seed" in training or "seed" in (config.get("training") or {}):
         training.setdefault("seed", (config.get("training") or {}).get("seed", 42))
@@ -255,14 +253,9 @@ def main() -> None:
         if float(best_params["scheduler_gamma"]) == 1.0
         else max(1, int(best_params["epochs"]) // 2)
     )
-    if best_params.get("hidden_layer") == "none":
-        best_params["num_hidden_layers"] = 1
-    elif "num_hidden_layers" not in best_params:
-        best_params["num_hidden_layers"] = 1
-
     output_dir = settings["output_dir"]
     output_dir.mkdir(parents=True, exist_ok=True)
-    prefix = f"{settings['dataset']}_{base.FEATURE_STEM}_mlp_hparam_sweep"
+    prefix = f"{settings['dataset']}_{settings['backbone']}_mlp_hparam_sweep"
     trials_path = output_dir / f"{prefix}_trials.csv"
     best_config_path = output_dir / f"{prefix}_best.yaml"
     study.trials_dataframe().to_csv(trials_path, index=False)

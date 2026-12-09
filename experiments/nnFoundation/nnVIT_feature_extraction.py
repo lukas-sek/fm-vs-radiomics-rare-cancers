@@ -85,10 +85,10 @@ def default_manifest(dataset: str, patches: str) -> Path:
 
 def default_output_csv(dataset: str, patches: str) -> Path:
     return (
-        Path.home()
-        / "experiments"
+        REPO_ROOT
         / "Results"
         / "nnFoundation"
+        / "Features"
         / f"{dataset}_nnvit_{patches}_features.csv"
     )
 

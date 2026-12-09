@@ -1,12 +1,14 @@
-"""Classify Melanoma BRAF status from FMCIB features across WORC CV splits.
+"""Classify WORC cohorts from FMCIB features with per-fold PCA across CV splits.
 
-Train: Melanoma_fmcib_augmentation_features.csv (train patients, all aug slots)
-Test:  Melanoma_Fmcib_original_features.csv (test patients only)
-Labels: metadata/pinfo_Melanoma.csv (Patient -> Diagnosis)
-Splits: crossvalidationsplits/crossvalidationsplits_Melanoma.csv
+Train: <Dataset>_fmcib_augmentation_features.csv (one random cached variant per
+       lesion on each training access)
+Test:  <Dataset>_fmcib_original_features.csv (test patients only)
+Labels: metadata/pinfo_<Dataset>.csv (Patient -> Diagnosis)
+Splits: crossvalidationsplits/crossvalidationsplits_<Dataset>.csv
 
-Parameters are loaded from a YAML config (default: mlp_config.yaml next to this script).
-CLI flags override individual YAML values when provided.
+When the config sets ``pca.n_components``, that count is used for every fold.
+Otherwise PCA dimensionality is selected per outer fold via patient-grouped inner CV.
+Metrics are patient-level (mean lesion probability per patient).
 """
 from __future__ import annotations
 
@@ -21,40 +23,39 @@ import torch
 import torch.nn as nn
 import yaml
 from sklearn.decomposition import PCA
-from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.preprocessing import StandardScaler
 from torch.optim.lr_scheduler import StepLR
 from torch.utils.data import DataLoader, TensorDataset
 
+import MLP_fmcib_classification as base
+
 _HERE = Path(__file__).resolve().parent
-REPO_ROOT = _HERE.parent if _HERE.name.upper() == "FMCIB" else _HERE
 PATH_ROOT = Path.home()
 DEFAULT_CONFIG = _HERE / "mlp_config.yaml"
+DATASETS = base.DATASETS
+DEFAULT_FEATURES_DIR = base.DEFAULT_FEATURES_DIR
+DEFAULT_SPLITS_DIR = base.DEFAULT_SPLITS_DIR
+DEFAULT_PINFO_DIR = base.DEFAULT_PINFO_DIR
 SEED = 42
 PCA_COMPONENTS = (5, 10, 20, 40, 60)
+# The hidden-layer entry point sets this so every augmentation row is one
+# training instance. The default keeps one sampled crop per lesion.
+TRAIN_ALL_AUG_ROWS = False
+SUMMARY_METRICS = base.SUMMARY_METRICS
 
 
 class MLP(nn.Module):
-    def __init__(self, in_features: int):
+    def __init__(self, in_features: int, dropout: float = 0.0):
         super().__init__()
-        if in_features == 4096:
-            self.net = nn.Sequential(
-                nn.Linear(4096, 2048),
-                nn.ReLU(inplace=True),
-                nn.Linear(2048, 1),
-            )
-        else:
-            self.net = nn.Sequential(
-                nn.Linear(in_features, 64),
-                nn.ReLU(inplace=True),
-                nn.Linear(64, 16),
-                nn.ReLU(inplace=True),
-                nn.Linear(16, 1),
-            )
+        self.net = nn.Sequential(nn.Dropout(dropout), nn.Linear(in_features, 1))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.net(x).squeeze(-1)
+
+
+def default_paths(dataset: str) -> dict[str, Path]:
+    return base.default_paths(dataset)
 
 
 def load_file(path: Path) -> pd.DataFrame:
@@ -69,7 +70,6 @@ def normalize_pid(val: object) -> str:
 def get_feature_cols(df: pd.DataFrame) -> list[str]:
     pred_cols = [c for c in df.columns if c.startswith("pred_")]
     if pred_cols:
-        # Sort by numeric index so pred_2 follows pred_1, not pred_10
         return sorted(pred_cols, key=lambda c: int(c.split("_", 1)[1]))
 
     feature_cols = [c for c in df.columns if c.startswith("feature_") or c.startswith("emb_")]
@@ -88,6 +88,7 @@ def get_feature_cols(df: pd.DataFrame) -> list[str]:
         "coordZ",
         "dataset",
         "mask_source",
+        "augmentation_seed",
     }
     return [c for c in df.columns if c not in metadata_cols]
 
@@ -112,7 +113,6 @@ def attach_pinfo_labels(df: pd.DataFrame, pinfo: dict[str, int]) -> pd.DataFrame
 
 
 def load_worc_splits(path: Path) -> list[tuple[set[str], set[str]]]:
-    """Parse WORC wide CV CSV into (train_pids, test_pids) per fold."""
     splits_df = pd.read_csv(path)
     fold_ids = sorted(
         {
@@ -136,14 +136,12 @@ def load_worc_splits(path: Path) -> list[tuple[set[str], set[str]]]:
 
 
 def patient_balanced_weights(groups: np.ndarray) -> np.ndarray:
-    """Give every patient the same total training weight."""
     _, inverse, counts = np.unique(groups, return_inverse=True, return_counts=True)
     weights = 1.0 / counts[inverse]
     return (weights / weights.mean()).astype(np.float32)
 
 
 def patient_mean_features(x: np.ndarray, groups: np.ndarray) -> np.ndarray:
-    """Average feature rows so every patient contributes once to PCA."""
     unique_groups, inverse = np.unique(groups, return_inverse=True)
     means = np.empty((len(unique_groups), x.shape[1]), dtype=np.float64)
     for group_idx in range(len(unique_groups)):
@@ -196,48 +194,6 @@ def train_epoch(
     return total_loss / total_weight
 
 
-@torch.no_grad()
-def evaluate(
-    model: nn.Module,
-    x: np.ndarray,
-    y: np.ndarray,
-    patient_ids: np.ndarray,
-    device: torch.device,
-    batch_size: int = 64,
-) -> tuple[float, float, float]:
-    model.eval()
-    loader = DataLoader(
-        TensorDataset(torch.from_numpy(x)),
-        batch_size=batch_size,
-        shuffle=False,
-    )
-
-    preds = []
-    for (x_b,) in loader:
-        logits = model(x_b.to(device))
-        probs = torch.sigmoid(logits).cpu().numpy()
-        preds.extend(probs)
-
-    eval_df = pd.DataFrame({
-        "patient_id": patient_ids,
-        "label": y,
-        "prob": preds,
-    })
-
-    # Aggregate lesion probabilities per patient
-    patient_df = eval_df.groupby("patient_id")[["label", "prob"]].mean()
-    y_true = patient_df["label"].to_numpy(dtype=np.int64)
-    y_pred = patient_df["prob"].to_numpy(dtype=np.float64)
-
-    if len(np.unique(y_true)) > 1:
-        auc = roc_auc_score(y_true, y_pred)
-        ap = average_precision_score(y_true, y_pred)
-    else:
-        auc, ap = np.nan, np.nan
-
-    return auc, ap, float(np.std(y_pred))
-
-
 def run_split(
     train_df: pd.DataFrame,
     test_df: pd.DataFrame,
@@ -247,10 +203,12 @@ def run_split(
     lr: float,
     scheduler_step_size: int,
     scheduler_gamma: float,
+    weight_decay: float,
     device: torch.device,
     n_components: int,
     seed: int,
-) -> tuple[float, float, float, float]:
+    dropout: float = 0.0,
+) -> tuple[float, float, pd.DataFrame, dict[str, float], float]:
     seed_everything(seed)
     x_train_raw = train_df[feature_cols].to_numpy(dtype=np.float32)
     x_test_raw = test_df[feature_cols].to_numpy(dtype=np.float32)
@@ -270,24 +228,36 @@ def run_split(
     x_test = pca.transform(scaler.transform(x_test_raw)).astype(np.float32)
     explained_variance = float(pca.explained_variance_ratio_.sum())
 
-    y_train = train_df["label"].to_numpy(dtype=np.float32)
     y_test = test_df["label"].to_numpy(dtype=np.float32)
-    test_pids = test_df["patient_id"].to_numpy()
-    train_weights = patient_balanced_weights(train_pids)
+    test_pids = test_df["patient_id"].astype(str).to_numpy()
+    if TRAIN_ALL_AUG_ROWS:
+        y_train = train_df["label"].to_numpy(dtype=np.float32)
+        train_weights = patient_balanced_weights(train_df["patient_id"].to_numpy())
+        generator = torch.Generator().manual_seed(seed)
+        train_loader = DataLoader(
+            TensorDataset(
+                torch.from_numpy(x_train),
+                torch.from_numpy(y_train),
+                torch.from_numpy(train_weights),
+            ),
+            batch_size=batch_size,
+            shuffle=True,
+            generator=generator,
+        )
+    else:
+        train_groups = base.group_cached_crops(x_train, train_df)
+        train_weights = patient_balanced_weights(
+            np.array([patient for _, _, patient in train_groups], dtype=str)
+        )
+        train_loader = base.make_cached_crop_loader(
+            train_groups,
+            batch_size=batch_size,
+            seed=seed,
+            sample_weights=train_weights,
+        )
 
-    train_loader = DataLoader(
-        TensorDataset(
-            torch.from_numpy(x_train),
-            torch.from_numpy(y_train),
-            torch.from_numpy(train_weights),
-        ),
-        batch_size=batch_size,
-        shuffle=True,
-    )
-
-    model = MLP(in_features=n_components).to(device)
-    # Add weight decay and reduce learning rate to mitigate overfitting
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-2)
+    model = MLP(in_features=n_components, dropout=dropout).to(device)
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
     scheduler = StepLR(optimizer, step_size=scheduler_step_size, gamma=scheduler_gamma)
     criterion = nn.BCEWithLogitsLoss(reduction="none")
 
@@ -295,15 +265,18 @@ def run_split(
         train_epoch(model, train_loader, optimizer, criterion, device)
         scheduler.step()
 
-    auc, ap, prob_std = evaluate(
-        model=model,
-        x=x_test,
-        y=y_test,
-        patient_ids=test_pids,
-        device=device,
-        batch_size=batch_size,
+    probabilities = base.predict_probabilities(model, x_test, device, batch_size)
+    patient_predictions = base.aggregate_patient_predictions(
+        test_pids, y_test, probabilities
     )
-    return auc, ap, prob_std, explained_variance
+    metrics = base.metrics_from_patient_predictions(patient_predictions)
+    return (
+        metrics["auc"],
+        metrics["ap"],
+        patient_predictions,
+        metrics,
+        explained_variance,
+    )
 
 
 def select_pca_components(
@@ -315,10 +288,11 @@ def select_pca_components(
     lr: float,
     scheduler_step_size: int,
     scheduler_gamma: float,
+    weight_decay: float,
     device: torch.device,
     seed: int,
+    dropout: float = 0.0,
 ) -> tuple[int, float]:
-    """Select PCA dimensionality by patient-grouped inner cross-validation."""
     y = train_df["label"].to_numpy(dtype=np.int64)
     groups = train_df["patient_id"].to_numpy()
     sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
@@ -342,7 +316,7 @@ def select_pca_components(
             raise ValueError(f"Inner fold {fold_idx} has no original validation rows")
 
         for n_components in candidates:
-            auc, _, _, _ = run_split(
+            auc, _, _, _, _ = run_split(
                 train_df=inner_train,
                 test_df=inner_validation,
                 feature_cols=feature_cols,
@@ -351,9 +325,11 @@ def select_pca_components(
                 lr=lr,
                 scheduler_step_size=scheduler_step_size,
                 scheduler_gamma=scheduler_gamma,
+                weight_decay=weight_decay,
                 device=device,
                 n_components=n_components,
                 seed=seed + fold_idx,
+                dropout=dropout,
             )
             if not np.isnan(auc):
                 scores[n_components].append(auc)
@@ -368,7 +344,13 @@ def select_pca_components(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Melanoma BRAF MLP on FMCIB features with WORC CV splits."
+        description="WORC MLP+PCA on FMCIB features with CV splits."
+    )
+    parser.add_argument(
+        "--dataset",
+        choices=DATASETS,
+        default=None,
+        help="WORC dataset (default: Melanoma, or paths from YAML).",
     )
     parser.add_argument(
         "--config",
@@ -376,7 +358,6 @@ def parse_args() -> argparse.Namespace:
         default=DEFAULT_CONFIG,
         help=f"YAML config path (default: {DEFAULT_CONFIG})",
     )
-    # Optional overrides (None = keep YAML value)
     parser.add_argument("--orig-features", type=Path, default=None)
     parser.add_argument("--aug-features", type=Path, default=None)
     parser.add_argument("--splits", type=Path, default=None)
@@ -385,6 +366,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
+    parser.add_argument("--weight-decay", type=float, default=None)
+    parser.add_argument("--dropout", type=float, default=None)
+    parser.add_argument("--seed", type=int, default=None)
     parser.add_argument(
         "--max-splits",
         type=int,
@@ -403,52 +387,71 @@ def select_folds(folds, max_splits: int | None):
 
 
 def build_settings(args: argparse.Namespace) -> dict[str, Any]:
-    cfg = load_yaml_config(args.config)
-    paths = cfg.get("paths") or {}
+    cfg = load_yaml_config(args.config) if Path(args.config).is_file() else {}
     training = cfg.get("training") or {}
+    dataset = args.dataset or cfg.get("dataset") or "Melanoma"
+    if dataset not in DATASETS:
+        raise SystemExit(f"Unknown dataset {dataset!r}; choose from {DATASETS}")
+    defaults = default_paths(dataset)
 
-    def pick(cli_val: Any, *keys: str, default: Any = None) -> Any:
+    # Paths follow --dataset (or CLI overrides), never stale Melanoma entries
+    # left in a shared/base YAML when sweeping another cohort.
+    def pick_path(cli_val: Any, key: str) -> Any:
         if cli_val is not None:
             return cli_val
-        section = paths if keys[0] in paths else training
-        cur: Any = section
-        for key in keys:
-            if not isinstance(cur, dict) or key not in cur:
-                return default
-            cur = cur[key]
-        return cur if cur is not None else default
+        return defaults[key]
+
+    def pick_training(cli_val: Any, key: str, default: Any = None) -> Any:
+        if cli_val is not None:
+            return cli_val
+        if key in training and training[key] is not None:
+            return training[key]
+        return default
 
     settings = {
-        "orig_features": resolve_path(
-            pick(args.orig_features, "orig_features"),
-            PATH_ROOT,
+        "dataset": dataset,
+        "config": Path(args.config),
+        "orig_features": resolve_path(pick_path(args.orig_features, "orig_features"), PATH_ROOT),
+        "aug_features": resolve_path(pick_path(args.aug_features, "aug_features"), PATH_ROOT),
+        "splits": resolve_path(pick_path(args.splits, "splits"), PATH_ROOT),
+        "pinfo": resolve_path(pick_path(args.pinfo, "pinfo"), PATH_ROOT),
+        "output_dir": resolve_path(pick_path(args.output_dir, "output_dir"), PATH_ROOT),
+        "epochs": int(pick_training(args.epochs, "epochs", 100)),
+        "batch_size": int(pick_training(args.batch_size, "batch_size", 32)),
+        "lr": float(pick_training(args.lr, "lr", 0.0125)),
+        "weight_decay": float(pick_training(args.weight_decay, "weight_decay", 1e-2)),
+        "dropout": float(
+            pick_training(getattr(args, "dropout", None), "dropout", 0.0)
         ),
-        "aug_features": resolve_path(
-            pick(args.aug_features, "aug_features"),
-            PATH_ROOT,
-        ),
-        "splits": resolve_path(pick(args.splits, "splits"), PATH_ROOT),
-        "pinfo": resolve_path(pick(args.pinfo, "pinfo"), PATH_ROOT),
-        "output_dir": resolve_path(
-            pick(args.output_dir, "output_dir", default="experiments/Results/FMCIB"),
-            PATH_ROOT,
-        ),
-        "epochs": int(pick(args.epochs, "epochs", default=100)),
-        "batch_size": int(pick(args.batch_size, "batch_size", default=32)),
-        "lr": float(pick(args.lr, "lr", default=0.0125)),
         "scheduler_step_size": int(training.get("scheduler_step_size", 30)),
         "scheduler_gamma": float(training.get("scheduler_gamma", 0.1)),
+        "seed": int(args.seed if args.seed is not None else training.get("seed", SEED)),
         "max_splits": args.max_splits,
+        "device": "cuda" if torch.cuda.is_available() else "cpu",
+        "n_components": _configured_components(cfg),
     }
     return settings
+
+
+def _configured_components(cfg: dict[str, Any]) -> int | None:
+    """Return ``pca.n_components`` when the sweep wrote a fixed count."""
+    pca_block = cfg.get("pca") or {}
+    raw = pca_block.get("n_components")
+    if raw is None:
+        return None
+    n_components = int(raw)
+    if n_components < 1:
+        raise SystemExit(f"pca.n_components must be positive, got {n_components}")
+    return n_components
 
 
 def main() -> None:
     args = parse_args()
     cfg = build_settings(args)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Config: {args.config.resolve() if args.config.exists() else args.config}")
-    print(f"Device: {device}")
+    device = torch.device(cfg["device"])
+    print(f"Dataset:        {cfg['dataset']}")
+    print(f"Config:         {cfg['config']}")
+    print(f"Device:         {device}")
     print(f"pinfo:          {cfg['pinfo']}")
     print(f"orig_features:  {cfg['orig_features']}")
     print(f"aug_features:   {cfg['aug_features']}")
@@ -456,8 +459,17 @@ def main() -> None:
     print(f"output_dir:     {cfg['output_dir']}")
     print(
         f"Training: epochs={cfg['epochs']} batch_size={cfg['batch_size']} "
-        f"lr={cfg['lr']} step={cfg['scheduler_step_size']} gamma={cfg['scheduler_gamma']}"
+        f"lr={cfg['lr']} weight_decay={cfg['weight_decay']} "
+        f"step={cfg['scheduler_step_size']} gamma={cfg['scheduler_gamma']}"
     )
+    if cfg["n_components"] is not None:
+        print(f"PCA components: {cfg['n_components']} (fixed from config)")
+    else:
+        print("PCA components: selected inside each outer fold")
+    if TRAIN_ALL_AUG_ROWS:
+        print("Train rows:     every augmentation row")
+    else:
+        print("Train rows:     one sampled crop per lesion")
 
     pinfo = load_pinfo(cfg["pinfo"])
     df_orig = attach_pinfo_labels(load_file(cfg["orig_features"]), pinfo)
@@ -476,6 +488,7 @@ def main() -> None:
     print(f"Test source:  {cfg['orig_features']}")
 
     per_split_rows: list[dict] = []
+    prediction_frames: list[pd.DataFrame] = []
 
     for split_idx, (train_pids, test_pids) in enumerate(folds):
         train_data = df_aug[df_aug["patient_id"].isin(train_pids)].copy()
@@ -485,20 +498,26 @@ def main() -> None:
             print(f"Split {split_idx:02d}: skipped (empty train/test)")
             continue
 
-        best_n_components, inner_cv_auc = select_pca_components(
-            train_df=train_data,
-            original_df=df_orig,
-            feature_cols=feature_cols,
-            epochs=cfg["epochs"],
-            batch_size=cfg["batch_size"],
-            lr=cfg["lr"],
-            scheduler_step_size=cfg["scheduler_step_size"],
-            scheduler_gamma=cfg["scheduler_gamma"],
-            device=device,
-            seed=SEED,
-        )
+        if cfg["n_components"] is not None:
+            best_n_components = int(cfg["n_components"])
+            inner_cv_auc = float("nan")
+        else:
+            best_n_components, inner_cv_auc = select_pca_components(
+                train_df=train_data,
+                original_df=df_orig,
+                feature_cols=feature_cols,
+                epochs=cfg["epochs"],
+                batch_size=cfg["batch_size"],
+                lr=cfg["lr"],
+                scheduler_step_size=cfg["scheduler_step_size"],
+                scheduler_gamma=cfg["scheduler_gamma"],
+                weight_decay=cfg["weight_decay"],
+                device=device,
+                seed=cfg["seed"],
+                dropout=cfg["dropout"],
+            )
 
-        auc, ap, prob_std, explained_variance = run_split(
+        auc, ap, predictions, metrics, explained_variance = run_split(
             train_df=train_data,
             test_df=test_data,
             feature_cols=feature_cols,
@@ -507,10 +526,15 @@ def main() -> None:
             lr=cfg["lr"],
             scheduler_step_size=cfg["scheduler_step_size"],
             scheduler_gamma=cfg["scheduler_gamma"],
+            weight_decay=cfg["weight_decay"],
             device=device,
             n_components=best_n_components,
-            seed=SEED + split_idx,
+            seed=cfg["seed"] + split_idx,
+            dropout=cfg["dropout"],
         )
+        predictions = predictions.copy()
+        predictions.insert(0, "split", split_idx)
+        prediction_frames.append(predictions)
         per_split_rows.append(
             {
                 "split": split_idx,
@@ -519,65 +543,45 @@ def main() -> None:
                 "n_train_patients": len(train_pids),
                 "n_test_patients": len(test_pids),
                 "auroc": auc,
-                "ap": ap,
-                "prob_std": prob_std,
+                **metrics,
                 "best_n_components": best_n_components,
                 "explained_variance": explained_variance,
                 "inner_cv_auroc": inner_cv_auc,
             }
         )
         print(
-            f"Split {split_idx:02d}: AUROC = {auc:.4f} | AP = {ap:.4f} | "
-            f"PCA = {best_n_components} ({explained_variance:.1%} variance) | "
-            f"Inner AUROC = {inner_cv_auc:.4f}"
+            f"Split {split_idx:02d}: AUROC={auc:.4f} AP={ap:.4f} "
+            f"Acc={metrics['accuracy']:.4f} BCA={metrics['bca']:.4f} "
+            f"F1={metrics['f1']:.4f} PCA={best_n_components} "
+            f"({explained_variance:.1%} var) inner={inner_cv_auc:.4f}"
         )
 
     if not per_split_rows:
         raise SystemExit("No splits produced results")
 
     per_split_df = pd.DataFrame(per_split_rows)
-    split_aucs = per_split_df["auroc"].to_numpy(dtype=float)
-    split_aps = per_split_df["ap"].to_numpy(dtype=float)
-
-    summary_df = pd.DataFrame(
-        [
-            {
-                "metric": "auroc",
-                "mean": float(np.nanmean(split_aucs)),
-                "std": float(np.nanstd(split_aucs)),
-                "median": float(np.nanmedian(split_aucs)),
-                "n_splits": len(per_split_df),
-            },
-            {
-                "metric": "ap",
-                "mean": float(np.nanmean(split_aps)),
-                "std": float(np.nanstd(split_aps)),
-                "median": float(np.nanmedian(split_aps)),
-                "n_splits": len(per_split_df),
-            },
-        ]
-    )
+    summary_df = base.metric_summary(per_split_df)
+    patient_predictions = pd.concat(prediction_frames, ignore_index=True)
 
     out_dir = cfg["output_dir"]
     out_dir.mkdir(parents=True, exist_ok=True)
-    per_split_path = out_dir / "Melanoma_mlp_pca_cv_per_split.csv"
-    summary_path = out_dir / "Melanoma_mlp_pca_cv_summary.csv"
+    prefix = f"{cfg['dataset']}_mlp_pca"
+    per_split_path = out_dir / f"{prefix}_cv_per_split.csv"
+    summary_path = out_dir / f"{prefix}_cv_summary.csv"
+    predictions_path = out_dir / f"{prefix}_cv_patient_predictions.csv"
     per_split_df.to_csv(per_split_path, index=False)
     summary_df.to_csv(summary_path, index=False)
+    patient_predictions.to_csv(predictions_path, index=False)
 
     print("\n--- Summary across splits ---")
-    print(
-        f"AUROC: {summary_df.loc[summary_df['metric'] == 'auroc', 'mean'].iloc[0]:.4f} ± "
-        f"{summary_df.loc[summary_df['metric'] == 'auroc', 'std'].iloc[0]:.4f} "
-        f"(Median: {summary_df.loc[summary_df['metric'] == 'auroc', 'median'].iloc[0]:.4f})"
-    )
-    print(
-        f"AP:    {summary_df.loc[summary_df['metric'] == 'ap', 'mean'].iloc[0]:.4f} ± "
-        f"{summary_df.loc[summary_df['metric'] == 'ap', 'std'].iloc[0]:.4f} "
-        f"(Median: {summary_df.loc[summary_df['metric'] == 'ap', 'median'].iloc[0]:.4f})"
-    )
+    for _, row in summary_df.iterrows():
+        print(
+            f"{row['metric']}: {row['mean']:.4f} ± {row['std']:.4f} "
+            f"(Median: {row['median']:.4f})"
+        )
     print(f"Wrote {per_split_path}")
     print(f"Wrote {summary_path}")
+    print(f"Wrote {predictions_path}")
 
 
 if __name__ == "__main__":

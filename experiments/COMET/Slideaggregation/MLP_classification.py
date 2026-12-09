@@ -1,6 +1,6 @@
-"""Classify WORC outcomes from frozen COMET Slideaggregation lesion embeddings.
+"""Classify WORC outcomes from frozen COMET three-slice-channel embeddings.
 
-Expects 1536-d embeddings (3 interior slices x 512-d COMET tokens, concatenated).
+Expects 512-d embeddings from one encoder pass with three interior slices as channels.
 Training samples one cached embedding per unique lesion each epoch from the
 augmented feature CSV. Evaluation uses held-out patients from the original
 feature CSV and aggregates lesion probabilities per patient.
@@ -21,6 +21,7 @@ import pandas as pd
 import torch
 import torch.nn as nn
 import yaml
+from sklearn.decomposition import PCA
 from sklearn.metrics import (
     average_precision_score,
     confusion_matrix,
@@ -32,8 +33,10 @@ from torch.optim.lr_scheduler import StepLR
 from torch.utils.data import DataLoader, Dataset, TensorDataset
 
 DATASETS = ("Lipo", "Desmoid", "Liver", "GIST", "CRLM", "Melanoma")
-FEATURE_STEM = "slideagg"
-FEATURE_DIM = 1536  # 3 x 512 COMET squeezer tokens
+VARIANTS = {
+    "concat": {"feature_stem": "slideagg", "feature_dim": 1536},
+    "channels": {"feature_stem": "slideagg3ch", "feature_dim": 512},
+}
 FOV_CHOICES = ("full", "crop")
 HIDDEN_LAYERS = ("none", "full", "half")
 DECISION_THRESHOLD = 0.5
@@ -48,7 +51,7 @@ SUMMARY_METRICS = (
     ("Specificity", "specificity"),
     ("AP", "ap"),
 )
-EXPECTED_FEATURES = FEATURE_DIM
+EXPECTED_FEATURES = VARIANTS["concat"]["feature_dim"]
 CONFIG_DIR = Path(__file__).resolve().parent
 DEFAULT_CONFIG = CONFIG_DIR / "mlp.yaml"
 
@@ -70,8 +73,12 @@ DEFAULT_OUTPUT_DIR = FEATURES_DIR / "MLP_Results"
 
 
 def output_prefix(settings: dict[str, Any], model_name: str = "mlp") -> str:
-    """<DATASET>_slideagg_<fov>[_<tag>]_<model_name>, used for all CV output files."""
-    parts = [str(settings["dataset"]), FEATURE_STEM, str(settings.get("fov") or "full")]
+    """<DATASET>_<backbone>_<fov>[_<tag>]_<model_name>, used for all CV output files."""
+    parts = [
+        str(settings["dataset"]),
+        str(settings["backbone"]),
+        str(settings.get("fov") or "full"),
+    ]
     tag = str(settings.get("output_tag") or "")
     if tag:
         parts.append(tag)
@@ -79,17 +86,19 @@ def output_prefix(settings: dict[str, Any], model_name: str = "mlp") -> str:
     return "_".join(parts)
 
 
-def default_feature_paths(dataset: str, fov: str = "full") -> tuple[Path, Path]:
+def default_feature_paths(
+    dataset: str, fov: str = "full", variant: str = "concat"
+) -> tuple[Path, Path]:
+    feature_stem = VARIANTS[variant]["feature_stem"]
     tagged = (
-        FEATURES_DIR / f"{dataset}_{FEATURE_STEM}_{fov}_features.csv",
-        FEATURES_DIR / f"{dataset}_{FEATURE_STEM}_{fov}_augmented_features.csv",
+        FEATURES_DIR / f"{dataset}_{feature_stem}_{fov}_features.csv",
+        FEATURES_DIR / f"{dataset}_{feature_stem}_{fov}_augmented_features.csv",
     )
-    if tagged[0].is_file() or tagged[1].is_file():
+    if tagged[0].is_file() or tagged[1].is_file() or variant == "channels":
         return tagged
-    # Backwards-compatible untagged names (older full-FOV extracts).
     return (
-        FEATURES_DIR / f"{dataset}_{FEATURE_STEM}_features.csv",
-        FEATURES_DIR / f"{dataset}_{FEATURE_STEM}_augmented_features.csv",
+        FEATURES_DIR / f"{dataset}_{feature_stem}_features.csv",
+        FEATURES_DIR / f"{dataset}_{feature_stem}_augmented_features.csv",
     )
 
 
@@ -150,7 +159,9 @@ class MLP(ClassificationHead):
     ):
         if hidden_dim is not None and hidden_dim < 1:
             raise ValueError(f"hidden_dim must be positive, got {hidden_dim}")
-        if num_hidden_layers < 1:
+        if hidden_dim is None:
+            num_hidden_layers = 0
+        elif num_hidden_layers < 1:
             raise ValueError(
                 f"num_hidden_layers must be positive, got {num_hidden_layers}"
             )
@@ -196,11 +207,17 @@ def output_suffix(hidden_layer: str, num_hidden_layers: int = 1) -> str:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
-            "MLP classification of COMET Slideaggregation 1536-d lesion "
+            "MLP classification of COMET Slideaggregation lesion "
             "embeddings over the original WORC CV splits."
         )
     )
     parser.add_argument("--dataset", required=True, choices=DATASETS)
+    parser.add_argument(
+        "--variant",
+        choices=tuple(VARIANTS),
+        default="concat",
+        help="Embedding method: original per-slice concat (1536-d) or slices-as-channels (512-d).",
+    )
     parser.add_argument(
         "--fov",
         choices=FOV_CHOICES,
@@ -226,12 +243,13 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help=(
             "Optional tag inserted into output names, e.g. smoke -> "
-            "<DATASET>_slideagg_smoke_mlp_cv_*.csv (default: none)."
+            "<DATASET>_<variant>_smoke_mlp_cv_*.csv (default: none)."
         ),
     )
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
+    parser.add_argument("--n-components", type=int, default=None)
     parser.add_argument("--seed", type=int, default=None)
     add_hidden_layer_argument(parser)
     parser.add_argument(
@@ -251,23 +269,19 @@ def parse_args() -> argparse.Namespace:
 def add_hidden_layer_argument(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--hidden-layer",
-        choices=HIDDEN_LAYERS,
+        choices=("none",),
         default=None,
         help=(
-            "Hidden layer before the classifier: none (linear head), "
-            "full (width = input dim) or half (width = input dim / 2). "
-            "Overrides training.hidden_layer in the config (default: none)."
+            "The classifier is fixed to a linear output layer without hidden "
+            "layers. Overrides training.hidden_layer in the config."
         ),
     )
     parser.add_argument(
         "--num-hidden-layers",
         type=int,
-        choices=(1, 2),
+        choices=(1,),
         default=None,
-        help=(
-            "Number of hidden layers of the --hidden-layer width. "
-            "Overrides training.num_hidden_layers in the config (default: 1)."
-        ),
+        help="Hidden layers are not used; retained as a config compatibility option.",
     )
 
 
@@ -302,6 +316,9 @@ def build_settings(args: argparse.Namespace) -> dict[str, Any]:
     training = config.get("training") or {}
     if not isinstance(training, dict):
         raise SystemExit("The config 'training' entry must be a mapping")
+    pca_config = config.get("pca") or {}
+    if not isinstance(pca_config, dict):
+        raise SystemExit("The config 'pca' entry must be a mapping")
 
     def training_value(cli_value: Any, key: str, default: Any) -> Any:
         return (
@@ -311,13 +328,24 @@ def build_settings(args: argparse.Namespace) -> dict[str, Any]:
         )
 
     fov_hint = getattr(args, "fov", None) or "full"
-    orig_default, aug_default = default_feature_paths(dataset, fov=fov_hint)
+    variant_name = getattr(args, "variant", "concat")
+    if variant_name not in VARIANTS:
+        raise SystemExit(f"Unknown variant {variant_name!r}; choose from {tuple(VARIANTS)}")
+    variant = VARIANTS[variant_name]
+    n_components = getattr(args, "n_components", None)
+    if n_components is None:
+        n_components = pca_config.get("n_components")
+    orig_default, aug_default = default_feature_paths(
+        dataset, fov=fov_hint, variant=variant_name
+    )
     settings = {
         "dataset": dataset,
-        "backbone": FEATURE_STEM,
+        "variant": variant_name,
+        "backbone": variant["feature_stem"],
         "fov": fov_hint,
         "config": config_path,
-        "feature_dim": FEATURE_DIM,
+        "feature_dim": variant["feature_dim"],
+        "n_components": None if n_components is None else int(n_components),
         "orig_features": resolve_path(args.orig_features or orig_default),
         "aug_features": resolve_path(args.aug_features or aug_default),
         "splits": resolve_path(
@@ -363,12 +391,23 @@ def build_settings(args: argparse.Namespace) -> dict[str, Any]:
         raise SystemExit("batch_size must be at least 1")
     if settings["lr"] <= 0:
         raise SystemExit("lr must be positive")
+    if settings["n_components"] is not None and not (
+        1 <= settings["n_components"] < settings["feature_dim"]
+    ):
+        raise SystemExit(
+            "n_components must be positive and smaller than the input feature dimension"
+        )
     if not 0.0 <= settings["dropout"] < 1.0:
         raise SystemExit("dropout must be in [0, 1)")
     if settings["hidden_layer"] not in HIDDEN_LAYERS:
         raise SystemExit(f"hidden_layer must be one of {HIDDEN_LAYERS}")
-    if settings["num_hidden_layers"] not in (1, 2):
+    if settings["hidden_layer"] == "none":
+        # Linear head: hidden width is unused, so the count is not required.
+        settings["num_hidden_layers"] = 0
+    elif settings["num_hidden_layers"] not in (1, 2):
         raise SystemExit("num_hidden_layers must be 1 or 2")
+    if settings["hidden_layer"] != "none":
+        raise SystemExit("The classifier architecture is fixed to a linear output layer")
     return settings
 
 
@@ -785,13 +824,36 @@ def run_split(
     fold_seed: int,
 ) -> tuple[float, float, pd.DataFrame, dict[str, float]]:
     seed_everything(fold_seed)
-    scaler = StandardScaler()
-    scaled_train = scaler.fit_transform(
-        train_frame[feature_columns].to_numpy(dtype=np.float32)
-    ).astype(np.float32)
-    test_features = scaler.transform(
-        test_frame[feature_columns].to_numpy(dtype=np.float32)
-    ).astype(np.float32)
+    raw_train = train_frame[feature_columns].to_numpy(dtype=np.float32)
+    raw_test = test_frame[feature_columns].to_numpy(dtype=np.float32)
+    n_components = settings.get("n_components")
+    explained_variance: float | None = None
+    if n_components is None:
+        scaler = StandardScaler()
+        scaled_train = scaler.fit_transform(raw_train).astype(np.float32)
+        test_features = scaler.transform(raw_test).astype(np.float32)
+        in_features = int(settings["feature_dim"])
+    else:
+        patient_ids = train_frame["patient_id"].to_numpy(dtype=str)
+        patients, inverse = np.unique(patient_ids, return_inverse=True)
+        if int(n_components) >= len(patients):
+            raise ValueError(
+                f"PCA components ({n_components}) must be smaller than the "
+                f"number of training patients ({len(patients)})"
+            )
+        patient_means = np.zeros(
+            (len(patients), raw_train.shape[1]), dtype=np.float64
+        )
+        for patient_index in range(len(patients)):
+            patient_means[patient_index] = raw_train[inverse == patient_index].mean(axis=0)
+        scaler = StandardScaler()
+        standardized_means = scaler.fit_transform(patient_means)
+        pca = PCA(n_components=int(n_components), svd_solver="full")
+        pca.fit(standardized_means)
+        scaled_train = pca.transform(scaler.transform(raw_train)).astype(np.float32)
+        test_features = pca.transform(scaler.transform(raw_test)).astype(np.float32)
+        explained_variance = float(pca.explained_variance_ratio_.sum())
+        in_features = int(n_components)
     test_labels = test_frame["label"].to_numpy(dtype=np.int64)
     test_patients = test_frame["patient_id"].to_numpy(dtype=str)
     loader = make_cached_crop_loader(
@@ -800,7 +862,6 @@ def run_split(
         seed=fold_seed,
     )
     device = torch.device(settings["device"])
-    in_features = int(settings["feature_dim"])
     model = MLP(
         in_features=in_features,
         dropout=float(settings.get("dropout", 0.0)),
@@ -836,6 +897,8 @@ def run_split(
         probabilities,
     )
     metrics = metrics_from_patient_predictions(patient_predictions)
+    if explained_variance is not None:
+        metrics["pca_explained_variance"] = explained_variance
     return metrics["auc"], metrics["ap"], patient_predictions, metrics
 
 
@@ -966,10 +1029,10 @@ def main() -> None:
     patient_predictions = pd.concat(prediction_frames, ignore_index=True)
     output_dir = settings["output_dir"]
     output_dir.mkdir(parents=True, exist_ok=True)
-    prefix = output_prefix(
-        settings,
-        output_suffix(settings["hidden_layer"], settings["num_hidden_layers"]),
-    )
+    suffix = output_suffix(settings["hidden_layer"], settings["num_hidden_layers"])
+    if settings["n_components"] is not None:
+        suffix = f"{suffix}_pca"
+    prefix = output_prefix(settings, suffix)
     per_split_path = output_dir / f"{prefix}_cv_per_split.csv"
     summary_path = output_dir / f"{prefix}_cv_summary.csv"
     predictions_path = output_dir / f"{prefix}_cv_patient_predictions.csv"

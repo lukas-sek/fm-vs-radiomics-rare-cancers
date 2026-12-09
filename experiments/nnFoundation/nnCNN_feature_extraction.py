@@ -22,6 +22,12 @@ from typing import Any, Iterator, Sequence
 import numpy as np
 import pandas as pd
 import torch
+
+# Prefer native CUDA kernels by default. Some AIMLab driver/runtime combos
+# raise CUDNN_STATUS_NOT_INITIALIZED on the first conv3d otherwise.
+torch.backends.cudnn.enabled = False
+torch.backends.cudnn.benchmark = False
+
 from scipy import ndimage
 
 
@@ -123,7 +129,7 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help=(
             "Override the output CSV. By default, writes "
-            "Results/nnFoundation/<DATASET>_nncnn_features.csv "
+            "Results/nnFoundation/Features/<DATASET>_nncnn_features.csv "
             "(or *_nncnn_augmented_features.csv when --num-augmentations > 0)."
         ),
     )
@@ -153,6 +159,16 @@ def parse_args() -> argparse.Namespace:
         help="Disable CUDA mixed-precision inference.",
     )
     parser.add_argument(
+        "--disable-cudnn",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help=(
+            "Disable cuDNN before inference (default: on). Avoids "
+            "CUDNN_STATUS_NOT_INITIALIZED on some driver/runtime setups. "
+            "Pass --no-disable-cudnn to keep cuDNN enabled."
+        ),
+    )
+    parser.add_argument(
         "--num-augmentations",
         type=int,
         default=0,
@@ -174,6 +190,45 @@ def resolve_cli_path(path: Path) -> Path:
     return path.resolve() if path.is_absolute() else (REPO_ROOT / path).resolve()
 
 
+def configure_cuda_for_inference(
+    device: torch.device, *, disable_cudnn: bool = False
+) -> None:
+    """Initialize CUDA and recover from common cuDNN init failures.
+
+    ``CUDNN_STATUS_NOT_INITIALIZED`` often appears on the first conv when the
+    driver/runtime is in a bad state. Warm up a tiny conv3d; if that fails,
+    disable cuDNN so inference can continue via Torch's native kernels.
+    """
+    if device.type != "cuda":
+        return
+    torch.cuda.init()
+    torch.cuda.set_device(device)
+    torch.backends.cudnn.benchmark = False
+    if disable_cudnn:
+        torch.backends.cudnn.enabled = False
+        print("cuDNN disabled via --disable-cudnn")
+        return
+    if not torch.backends.cudnn.is_available():
+        torch.backends.cudnn.enabled = False
+        print("cuDNN unavailable; continuing without it")
+        return
+    try:
+        x = torch.zeros(1, 1, 8, 8, 8, device=device)
+        w = torch.zeros(1, 1, 3, 3, 3, device=device)
+        torch.nn.functional.conv3d(x, w, padding=1).sum().item()
+        torch.cuda.synchronize(device)
+    except RuntimeError as error:
+        message = str(error).upper()
+        if "CUDNN" not in message:
+            raise
+        torch.backends.cudnn.enabled = False
+        torch.cuda.empty_cache()
+        print(
+            "cuDNN warmup failed "
+            f"({error}); disabled cuDNN and continuing with native CUDA kernels"
+        )
+
+
 def default_output_csv(
     dataset_name: str, num_augmentations: int = 0
 ) -> Path:
@@ -189,7 +244,7 @@ def default_output_csv(
         if num_augmentations > 0
         else "nncnn_features"
     )
-    return REPO_ROOT / "Results" / "nnFoundation" / f"{cohort_name}_{suffix}.csv"
+    return REPO_ROOT / "Results" / "nnFoundation" / "Features" / f"{cohort_name}_{suffix}.csv"
 
 
 def import_nnunet() -> dict[str, Any]:
@@ -567,18 +622,39 @@ def extract_embedding(
 ) -> np.ndarray:
     tensor = torch.from_numpy(np.ascontiguousarray(patch)).unsqueeze(0)
     tensor = tensor.to(device, non_blocking=device.type == "cuda")
-    amp_context = (
-        torch.autocast(device_type="cuda", dtype=torch.float16)
-        if use_amp and device.type == "cuda"
-        else nullcontext()
-    )
-    with amp_context:
-        deepest = unwrap_encoder_outputs(network.encoder(tensor))
-        embedding = deepest.mean(dim=tuple(range(2, deepest.ndim)))
-    result = embedding.squeeze(0).float().cpu().numpy()
-    if result.ndim != 1 or not np.isfinite(result).all():
-        raise RuntimeError(f"Invalid embedding shape or values: {result.shape}")
-    return result
+
+    def _forward() -> np.ndarray:
+        amp_context = (
+            torch.autocast(device_type="cuda", dtype=torch.float16)
+            if use_amp and device.type == "cuda"
+            else nullcontext()
+        )
+        with amp_context:
+            deepest = unwrap_encoder_outputs(network.encoder(tensor))
+            embedding = deepest.mean(dim=tuple(range(2, deepest.ndim)))
+        result = embedding.squeeze(0).float().cpu().numpy()
+        if result.ndim != 1 or not np.isfinite(result).all():
+            raise RuntimeError(
+                f"Invalid embedding shape or values: {result.shape}"
+            )
+        return result
+
+    try:
+        return _forward()
+    except RuntimeError as error:
+        if (
+            device.type != "cuda"
+            or "CUDNN" not in str(error).upper()
+            or not torch.backends.cudnn.enabled
+        ):
+            raise
+        torch.backends.cudnn.enabled = False
+        torch.cuda.empty_cache()
+        print(
+            "cuDNN failed during CNN forward "
+            f"({error}); disabled cuDNN and retrying"
+        )
+        return _forward()
 
 
 def build_network(
@@ -766,6 +842,7 @@ def main() -> None:
     device = torch.device(args.device)
     if device.type == "cuda" and not torch.cuda.is_available():
         raise SystemExit("CUDA was requested but is not available")
+    configure_cuda_for_inference(device, disable_cudnn=args.disable_cudnn)
 
     cohort_mode = args.dataset in WORC_DATASETS
     preprocessed_root = resolve_nnunet_root(

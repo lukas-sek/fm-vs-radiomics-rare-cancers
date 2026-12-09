@@ -1,5 +1,4 @@
-
-
+dataset: Melanoma
 paths:
   orig_features: /home/lukas/experiments/Results/FMCIB/Melanoma_fmcib_original_features.csv
   aug_features: /home/lukas/experiments/Results/FMCIB/Melanoma_fmcib_augmentation_features.csv
@@ -11,5 +10,7 @@ training:
   epochs: 100
   batch_size: 32
   lr: 0.0125
+  weight_decay: 0.0
   scheduler_step_size: 30
   scheduler_gamma: 0.1
+  seed: 42

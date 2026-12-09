@@ -244,23 +244,19 @@ def parse_args() -> argparse.Namespace:
 def add_hidden_layer_argument(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--hidden-layer",
-        choices=HIDDEN_LAYERS,
+        choices=("none",),
         default=None,
         help=(
-            "Hidden layer before the classifier: none (linear head), "
-            "full (width = input dim) or half (width = input dim / 2). "
-            "Overrides training.hidden_layer in the config (default: none)."
+            "The classifier is fixed to a linear output layer without hidden "
+            "layers. Overrides training.hidden_layer in the config."
         ),
     )
     parser.add_argument(
         "--num-hidden-layers",
         type=int,
-        choices=(1, 2),
+        choices=(1,),
         default=None,
-        help=(
-            "Number of hidden layers of the --hidden-layer width. "
-            "Overrides training.num_hidden_layers in the config (default: 1)."
-        ),
+        help="Hidden layers are not used; retained as a config compatibility option.",
     )
 
 
@@ -305,7 +301,7 @@ def build_settings(args: argparse.Namespace) -> dict[str, Any]:
         )
 
     orig_default, aug_default = default_feature_paths(dataset, backbone)
-    feature_root = REPO_ROOT / "Results" / "nnFoundation"
+    feature_root = REPO_ROOT / "Results" / "nnFoundation" / "MLP_Results"
     settings = {
         "dataset": dataset,
         "backbone": backbone,
@@ -361,6 +357,10 @@ def build_settings(args: argparse.Namespace) -> dict[str, Any]:
         raise SystemExit(f"hidden_layer must be one of {HIDDEN_LAYERS}")
     if settings["num_hidden_layers"] not in (1, 2):
         raise SystemExit("num_hidden_layers must be 1 or 2")
+    if settings["hidden_layer"] != "none":
+        raise SystemExit("The classifier architecture is fixed to a linear output layer")
+    if settings["num_hidden_layers"] != 1:
+        raise SystemExit("The classifier architecture does not use hidden layers")
     return settings
 
 

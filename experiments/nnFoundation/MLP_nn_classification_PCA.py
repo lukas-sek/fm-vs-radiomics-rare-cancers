@@ -30,9 +30,8 @@ MLP = base.MLP
 aggregate_patient_predictions = base.aggregate_patient_predictions
 validate_feature_frames = base.validate_feature_frames
 
-_PCA_CONFIG_DIR = (
-    base.REPO_ROOT / "Results" / "nnFoundation"
-)
+# Sweep YAMLs live next to this script (same as mlp_CNN.yaml / mlp_ViT.yaml).
+_PCA_CONFIG_DIR = Path(__file__).resolve().parent
 CNN_PCA_DEFAULT_CONFIG = (
     _PCA_CONFIG_DIR / "Liver_nncnn_mlp_pca_hparam_sweep_best.yaml"
 )
