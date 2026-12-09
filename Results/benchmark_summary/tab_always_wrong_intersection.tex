@@ -1,0 +1,13 @@
+\begin{table}[t]
+\centering
+\caption{Lesions always misclassified by all compared methods (threshold $0.5$ on every out-of-fold test appearance; WORC radiomics via \texttt{Rankings[Always wrong]}). Columns are mean $\pm$ SD of the predicted class-1 probability over test-set appearances for each OOF method (WORC radiomics has no probability scores).}
+\label{tab:always_wrong_intersection}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lllcccccccccccccc@{}}
+\toprule
+Cohort & Lesion ID & Label & CNN MLP & CNN MLP PCA & ViT LP & ViT MLP PCA & FMCIB MLP & FMCIB MLP PCA & FMCIB paper architecture & FMCIB paper architecture + PCA & CNN+WORC & VIT+WORC & COMET slice-agg & COMET slice-agg PCA & COMET MIL & COMET MIL PCA \\
+\midrule
+\bottomrule
+\end{tabular}%
+}
+\end{table}

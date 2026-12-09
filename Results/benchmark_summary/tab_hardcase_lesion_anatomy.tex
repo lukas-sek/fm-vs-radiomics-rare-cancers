@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\caption{Hard-case lesions ($n_{\mathrm{methods\,always\,wrong}}\ge 6$) vs the rest of each cohort: median [IQR] lesion volume, maximum axis extent, and elongation ($\max/\min$ extent), with two-sided Mann--Whitney $p$. Label $p$: Fisher exact test for class enrichment. Exploratory; raw $p$-values, no multiplicity correction. Patient-level metrics use the maximum over segmentations/annotations.}
+\label{tab:hardcase_lesion_anatomy}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Cohort & Hard cases $n_\mathrm{H}/n$ (\%) & Volume hard & Volume rest & $p_{\mathrm{vol}}$ & Elong. $p$ & Label $p$ \\
+\midrule
+Lipo & 15/115 (13.0%) & 305.4 [124.0, 466.5] & 282.0 [122.4, 591.9] & 0.819 & 0.586 & 1.000 \\
+Desmoid & 16/203 (7.9%) & 103.1 [10.3, 185.0] & 49.5 [12.0, 176.0] & 0.758 & 0.913 & 1.3$\times$10$^{-4}$ \\
+Liver & 13/186 (7.0%) & 171.6 [91.6, 256.2] & 124.2 [51.2, 371.0] & 0.957 & 0.155 & 0.250 \\
+GIST & 24/246 (9.8%) & 215.7 [45.8, 500.0] & 83.0 [20.1, 256.0] & 0.084 & 0.323 & 0.394 \\
+CRLM & 3/77 (3.9%) & 27.9 [18.3, 182.0] & 8.4 [4.5, 24.3] & 0.152 & 0.885 & 0.615 \\
+Melanoma & 0/103 (0.0%) & --- & 2.8 [1.2, 6.6] & --- & --- & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

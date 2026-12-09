@@ -1,0 +1,36 @@
+\begin{table}[t]
+\centering
+\caption{Per-cohort ROC-AUC (mean $\pm$ SD) on the same $N=5$ matched CV splits (indices 0--4), including WORC AutoML trained on nnFoundation CNN/ViT features. Mean Rank is the average Friedman rank across cohorts (1 = best). Holm $p$ is the cross-cohort Wilcoxon test vs WORC radiomics. Bottom row: Friedman $\chi^2_F$ ($p$) per cohort. Note: $N=5$ affords substantially lower statistical power than the 100-split benchmark; interpret pairwise tests cautiously.}
+\label{tab:worc_ft_5splits}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Method & Lipo & Desmoid & Liver & GIST & CRLM & Melanoma & Mean Rank & Holm $p$ \\
+\midrule
+\multicolumn{9}{@{}l@{}}{\textit{Handcrafted Radiomics}} \\
+WORC radiomics & 0.812 $\pm$ 0.039 & 0.851 $\pm$ 0.082 & 0.806 $\pm$ 0.052 & \textbf{0.758 $\pm$ 0.043} & 0.650 $\pm$ 0.150 & 0.531 $\pm$ 0.059 & \textbf{4.53} & --- \\
+\midrule
+\multicolumn{9}{@{}l@{}}{\textit{3D Volumetric Foundation Models}} \\
+CNN MLP & 0.714 $\pm$ 0.081 & 0.652 $\pm$ 0.056 & 0.507 $\pm$ 0.046 & 0.646 $\pm$ 0.049 & 0.523 $\pm$ 0.158 & 0.364 $\pm$ 0.145 & 11.02 & 0.438 \\
+CNN MLP+PCA & 0.700 $\pm$ 0.098 & 0.679 $\pm$ 0.075 & 0.546 $\pm$ 0.057 & 0.630 $\pm$ 0.079 & 0.427 $\pm$ 0.186 & 0.344 $\pm$ 0.088 & 11.63 & 0.438 \\
+ViT MLP & 0.745 $\pm$ 0.100 & 0.830 $\pm$ 0.063 & 0.719 $\pm$ 0.129 & 0.741 $\pm$ 0.054 & 0.542 $\pm$ 0.179 & 0.473 $\pm$ 0.123 & 6.63 & 0.438 \\
+ViT MLP+PCA & 0.774 $\pm$ 0.094 & 0.807 $\pm$ 0.066 & 0.721 $\pm$ 0.117 & 0.738 $\pm$ 0.080 & 0.537 $\pm$ 0.142 & 0.484 $\pm$ 0.112 & 6.80 & 0.438 \\
+FMCIB MLP & 0.626 $\pm$ 0.097 & 0.698 $\pm$ 0.054 & 0.731 $\pm$ 0.120 & 0.602 $\pm$ 0.089 & 0.681 $\pm$ 0.185 & 0.535 $\pm$ 0.134 & 8.47 & 1.000 \\
+FMCIB MLP+PCA & 0.652 $\pm$ 0.089 & 0.663 $\pm$ 0.029 & 0.689 $\pm$ 0.122 & 0.634 $\pm$ 0.081 & 0.656 $\pm$ 0.090 & \textbf{0.658 $\pm$ 0.080} & 8.22 & 1.000 \\
+FMCIB paper architecture & 0.585 $\pm$ 0.104 & 0.688 $\pm$ 0.032 & 0.679 $\pm$ 0.063 & 0.624 $\pm$ 0.109 & \textbf{0.697 $\pm$ 0.062} & 0.591 $\pm$ 0.133 & 9.12 & 1.000 \\
+FMCIB paper architecture + PCA & 0.591 $\pm$ 0.130 & 0.678 $\pm$ 0.058 & 0.683 $\pm$ 0.090 & 0.639 $\pm$ 0.087 & 0.622 $\pm$ 0.139 & 0.624 $\pm$ 0.134 & 8.92 & 0.844 \\
+WORC (CNN feats) & 0.660 $\pm$ 0.120 & 0.662 $\pm$ 0.040 & 0.660 $\pm$ 0.116 & 0.740 $\pm$ 0.053 & 0.415 $\pm$ 0.089 & 0.429 $\pm$ 0.025 & 10.07 & 0.438 \\
+WORC (ViT feats) & 0.720 $\pm$ 0.086 & 0.862 $\pm$ 0.037 & 0.762 $\pm$ 0.130 & 0.738 $\pm$ 0.065 & 0.572 $\pm$ 0.239 & 0.564 $\pm$ 0.076 & 5.88 & 1.000 \\
+\midrule
+\multicolumn{9}{@{}l@{}}{\textit{2D Slice-Based Foundation Models}} \\
+COMET slide-agg & 0.770 $\pm$ 0.103 & 0.863 $\pm$ 0.037 & 0.817 $\pm$ 0.068 & 0.629 $\pm$ 0.052 & 0.484 $\pm$ 0.154 & 0.458 $\pm$ 0.080 & 7.55 & 1.000 \\
+COMET slide-agg+PCA & 0.756 $\pm$ 0.100 & 0.845 $\pm$ 0.066 & 0.813 $\pm$ 0.059 & 0.637 $\pm$ 0.074 & 0.494 $\pm$ 0.185 & 0.482 $\pm$ 0.159 & 7.52 & 0.844 \\
+COMET MIL & \textbf{0.839 $\pm$ 0.062} & \textbf{0.865 $\pm$ 0.023} & \textbf{0.859 $\pm$ 0.090} & 0.677 $\pm$ 0.068 & 0.375 $\pm$ 0.161 & 0.449 $\pm$ 0.107 & 6.78 & 1.000 \\
+COMET MIL+PCA & 0.812 $\pm$ 0.097 & 0.849 $\pm$ 0.035 & 0.815 $\pm$ 0.112 & 0.684 $\pm$ 0.061 & 0.422 $\pm$ 0.208 & 0.469 $\pm$ 0.143 & 6.87 & 1.000 \\
+\midrule
+Friedman $\chi^2_F$ ($p$) & 42.9 (8.7$\times$10$^{-5}$) & 55.8 (6.4$\times$10$^{-7}$) & 41.0 (1.8$\times$10$^{-4}$) & 33.2 (0.003) & 31.4 (0.005) & 31.8 (0.004) & --- & --- \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{0.3em}\footnotesize{Holm $p$: Holm-adjusted two-sided Wilcoxon signed-rank test of cohort-mean AUC vs WORC radiomics across the six cohorts.}
+\end{table}

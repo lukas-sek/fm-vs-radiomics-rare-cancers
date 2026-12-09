@@ -4,7 +4,7 @@ Seeds are physical-space centers of mass from LabelShapeStatisticsImageFilter
 (GetCentroid), matching the FMCIB notebook — not bbox centers used in the
 full-lesion crop CSVs.
 
-Columns include patient_id and lesion_id (required by extract_fmcib_patches.py).
+Columns include patient_id and lesion_id.
 
 Inference on native volumes: get_features(csv_path, precropped=False)
 """

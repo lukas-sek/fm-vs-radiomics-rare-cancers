@@ -1,0 +1,3 @@
+predictions,n_splits,n_patients,scheme,observed_mean_auc,null_mean,null_sd,null_p95,null_p99,n_permutations,n_null_ge_observed,p_value_one_sided,seed
+Results\fmcib\adjusted\Melanoma_mlp_cv_patient_predictions_adj.csv,100,103,within_split,0.6233636363636363,0.49989618181818185,0.01283632344545316,0.5213818181818182,0.5301027272727272,1000,0,0.000999000999000999,42
+Results\fmcib\adjusted\Melanoma_mlp_cv_patient_predictions_adj.csv,100,103,patient,0.6233636363636363,0.4981484133309092,0.05105789738977672,0.5835534305641447,0.6165195500729429,1000,7,0.007992007992007992,42

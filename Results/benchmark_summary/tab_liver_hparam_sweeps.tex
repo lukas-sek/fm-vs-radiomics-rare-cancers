@@ -1,0 +1,30 @@
+\begin{table}[t]
+\centering
+\caption{Hyperparameters selected by the Liver sweeps and then used for every cohort. Learning rates are shown to three significant figures. Step / $\gamma$ is the step-scheduler step size and decay. The extra column records settings that are not shared by every method.}
+\label{tab:liver_hparam_sweeps}
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.95}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrcl@{}}
+\toprule
+Method & Epochs & Batch & Learning rate & Weight decay & Dropout & Step / $\gamma$ & Extra \\
+\midrule
+FMCIB LP & 20 & 64 & $2.25 \times 10^{-4}$ & 0.01 & 0.3 & 20 / 1.0 & \\
+FMCIB LP+PCA & 40 & 16 & $5.76 \times 10^{-3}$ & 0.001 & 0.0 & 20 / 0.5 & 10 PCs \\
+FMCIB MLP (paper) & 20 & 16 & $1.04 \times 10^{-4}$ & 0 & 0.0 & 10 / 0.5 & hidden $4096 \to 2048$ \\
+FMCIB MLP+PCA (paper) & 20 & 64 & $5.07 \times 10^{-4}$ & 0.1 & 0.0 & 10 / 0.5 & 40 PCs, hidden $n \to 64 \to 16$ \\
+COMET slide-agg & 40 & 64 & $7.67 \times 10^{-4}$ & $1 \times 10^{-4}$ & 0.1 & 40 / 1.0 & no hidden layer \\
+COMET slide-agg+PCA & 40 & 16 & $3.56 \times 10^{-3}$ & 0 & 0.1 & 20 / 0.5 & 60 PCs \\
+COMET MIL & 40 & 64 & $7.51 \times 10^{-3}$ & 0.1 & 0.3 & 40 / 1.0 & attn dim 32 \\
+COMET MIL+PCA & 40 & 32 & $9.86 \times 10^{-3}$ & 0.1 & 0.1 & 20 / 0.5 & attn dim 64, 40 PCs \\
+CNN LP & 40 & 64 & $3.26 \times 10^{-3}$ & 0 & 0.0 & 20 / 0.5 & also written into \texttt{mlp\_CNN.yaml} \\
+CNN LP+PCA & 20 & 64 & $9.98 \times 10^{-3}$ & 0.001 & 0.1 & 20 / 1.0 & 40 PCs \\
+ViT LP & 40 & 16 & $2.02 \times 10^{-3}$ & 0.001 & 0.1 & 20 / 0.5 & also written into \texttt{mlp\_ViT.yaml} \\
+ViT LP+PCA & 40 & 16 & $6.41 \times 10^{-3}$ & 0.01 & 0.0 & 20 / 0.5 & 60 PCs \\
+\bottomrule
+\end{tabular}%
+}
+\endgroup
+\end{table}

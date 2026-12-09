@@ -1,0 +1,107 @@
+\begin{table}[t]
+\centering
+\caption{Per-method association between lesion size and patient-level out-of-fold classification errors. $n_W/n_C$ gives incorrect/correct patient counts. Cells report the rank-biserial effect size, the odds ratio for misclassification per one within-cohort standard deviation of log lesion size (univariable logistic model, 95\% Wald CI), and the unadjusted two-sided Mann--Whitney $p$-value. Positive $r_{\mathrm{rb}}$ and $\mathrm{OR}>1$ indicate larger lesions among incorrectly classified patients. Medians are omitted for compactness. No multiplicity correction.}
+\label{tab:per_method_lesion_size}
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.82}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Cohort & Method & $n_W/n_C$ & Volume: $r_{\mathrm{rb}}$, OR (95\% CI), $p$ & Max extent: $r_{\mathrm{rb}}$, OR (95\% CI), $p$ \\
+\midrule
+Lipo & CNN (MLP) & 38/77 & $r_{\mathrm{rb}}=-0.04$, $\mathrm{OR}=0.93$ ($0.63$--$1.37$), $p=0.732$ & $r_{\mathrm{rb}}=-0.07$, $\mathrm{OR}=0.86$ ($0.58$--$1.27$), $p=0.542$ \\
+Lipo & CNN (MLP + PCA) & 39/76 & $r_{\mathrm{rb}}=-0.00$, $\mathrm{OR}=0.97$ ($0.66$--$1.43$), $p=0.984$ & $r_{\mathrm{rb}}=-0.07$, $\mathrm{OR}=0.86$ ($0.58$--$1.27$), $p=0.525$ \\
+Lipo & ViT (MLP) & 31/84 & $r_{\mathrm{rb}}=-0.04$, $\mathrm{OR}=0.96$ ($0.64$--$1.45$), $p=0.769$ & $r_{\mathrm{rb}}=-0.08$, $\mathrm{OR}=0.86$ ($0.57$--$1.29$), $p=0.526$ \\
+Lipo & ViT (MLP + PCA) & 32/83 & $r_{\mathrm{rb}}=-0.02$, $\mathrm{OR}=0.98$ ($0.65$--$1.47$), $p=0.883$ & $r_{\mathrm{rb}}=-0.07$, $\mathrm{OR}=0.89$ ($0.59$--$1.33$), $p=0.589$ \\
+Lipo & FMCIB (MLP) & 38/77 & $r_{\mathrm{rb}}=-0.04$, $\mathrm{OR}=0.97$ ($0.65$--$1.42$), $p=0.710$ & $r_{\mathrm{rb}}=0.02$, $\mathrm{OR}=0.99$ ($0.67$--$1.46$), $p=0.898$ \\
+Lipo & FMCIB (MLP + PCA) & 34/81 & $r_{\mathrm{rb}}=-0.02$, $\mathrm{OR}=0.97$ ($0.65$--$1.45$), $p=0.881$ & $r_{\mathrm{rb}}=0.11$, $\mathrm{OR}=1.13$ ($0.75$--$1.70$), $p=0.360$ \\
+Lipo & FMCIB (paper architecture) & 48/67 & $r_{\mathrm{rb}}=0.13$, $\mathrm{OR}=1.21$ ($0.83$--$1.78$), $p=0.219$ & $r_{\mathrm{rb}}=0.18$, $\mathrm{OR}=1.27$ ($0.87$--$1.87$), $p=0.093$ \\
+Lipo & FMCIB (paper architecture + PCA) & 39/76 & $r_{\mathrm{rb}}=-0.05$, $\mathrm{OR}=0.97$ ($0.66$--$1.43$), $p=0.651$ & $r_{\mathrm{rb}}=-0.14$, $\mathrm{OR}=0.78$ ($0.53$--$1.15$), $p=0.229$ \\
+Lipo & CNN + WORC & 28/51 & $r_{\mathrm{rb}}=0.12$, $\mathrm{OR}=1.22$ ($0.75$--$2.00$), $p=0.375$ & $r_{\mathrm{rb}}=0.05$, $\mathrm{OR}=1.14$ ($0.69$--$1.87$), $p=0.693$ \\
+Lipo & ViT + WORC & 24/55 & $r_{\mathrm{rb}}=-0.11$, $\mathrm{OR}=0.79$ ($0.48$--$1.29$), $p=0.433$ & $r_{\mathrm{rb}}=-0.15$, $\mathrm{OR}=0.76$ ($0.46$--$1.28$), $p=0.294$ \\
+Lipo & COMET (slide aggregation) & 29/86 & $r_{\mathrm{rb}}=-0.36$, $\mathrm{OR}=0.60$ ($0.39$--$0.92$), $p=0.004$ & $r_{\mathrm{rb}}=-0.30$, $\mathrm{OR}=0.64$ ($0.41$--$0.98$), $p=0.015$ \\
+Lipo & COMET (slide aggregation + PCA) & 29/86 & $r_{\mathrm{rb}}=-0.36$, $\mathrm{OR}=0.53$ ($0.34$--$0.82$), $p=0.004$ & $r_{\mathrm{rb}}=-0.29$, $\mathrm{OR}=0.58$ ($0.38$--$0.91$), $p=0.019$ \\
+Lipo & COMET (MIL) & 26/89 & $r_{\mathrm{rb}}=-0.23$, $\mathrm{OR}=0.63$ ($0.41$--$0.97$), $p=0.074$ & $r_{\mathrm{rb}}=-0.22$, $\mathrm{OR}=0.64$ ($0.41$--$0.99$), $p=0.091$ \\
+Lipo & COMET (MIL + PCA) & 31/84 & $r_{\mathrm{rb}}=-0.14$, $\mathrm{OR}=0.73$ ($0.49$--$1.10$), $p=0.253$ & $r_{\mathrm{rb}}=-0.18$, $\mathrm{OR}=0.71$ ($0.47$--$1.07$), $p=0.152$ \\
+\midrule
+Desmoid & CNN (MLP) & 70/133 & $r_{\mathrm{rb}}=0.15$, $\mathrm{OR}=1.27$ ($0.95$--$1.71$), $p=0.071$ & $r_{\mathrm{rb}}=0.17$, $\mathrm{OR}=1.31$ ($0.97$--$1.75$), $p=0.053$ \\
+Desmoid & CNN (MLP + PCA) & 59/144 & $r_{\mathrm{rb}}=0.02$, $\mathrm{OR}=1.00$ ($0.74$--$1.36$), $p=0.840$ & $r_{\mathrm{rb}}=0.06$, $\mathrm{OR}=1.09$ ($0.81$--$1.48$), $p=0.512$ \\
+Desmoid & ViT (MLP) & 35/168 & $r_{\mathrm{rb}}=0.00$, $\mathrm{OR}=0.98$ ($0.68$--$1.41$), $p=0.999$ & $r_{\mathrm{rb}}=0.07$, $\mathrm{OR}=1.11$ ($0.77$--$1.60$), $p=0.510$ \\
+Desmoid & ViT (MLP + PCA) & 34/169 & $r_{\mathrm{rb}}=0.00$, $\mathrm{OR}=0.98$ ($0.68$--$1.42$), $p=0.986$ & $r_{\mathrm{rb}}=0.06$, $\mathrm{OR}=1.10$ ($0.76$--$1.59$), $p=0.554$ \\
+Desmoid & FMCIB (MLP) & 67/136 & $r_{\mathrm{rb}}=-0.12$, $\mathrm{OR}=0.80$ ($0.59$--$1.07$), $p=0.160$ & $r_{\mathrm{rb}}=-0.12$, $\mathrm{OR}=0.80$ ($0.59$--$1.08$), $p=0.161$ \\
+Desmoid & FMCIB (MLP + PCA) & 54/149 & $r_{\mathrm{rb}}=-0.07$, $\mathrm{OR}=0.87$ ($0.63$--$1.19$), $p=0.424$ & $r_{\mathrm{rb}}=-0.05$, $\mathrm{OR}=0.90$ ($0.66$--$1.23$), $p=0.578$ \\
+Desmoid & FMCIB (paper architecture) & 68/135 & $r_{\mathrm{rb}}=-0.08$, $\mathrm{OR}=0.87$ ($0.65$--$1.16$), $p=0.344$ & $r_{\mathrm{rb}}=-0.13$, $\mathrm{OR}=0.79$ ($0.59$--$1.07$), $p=0.120$ \\
+Desmoid & FMCIB (paper architecture + PCA) & 66/137 & $r_{\mathrm{rb}}=-0.29$, $\mathrm{OR}=0.59$ ($0.43$--$0.81$), $p=\lt 0.001$ & $r_{\mathrm{rb}}=-0.27$, $\mathrm{OR}=0.61$ ($0.44$--$0.83$), $p=0.002$ \\
+Desmoid & CNN + WORC & 49/90 & $r_{\mathrm{rb}}=-0.14$, $\mathrm{OR}=0.77$ ($0.54$--$1.09$), $p=0.162$ & $r_{\mathrm{rb}}=-0.12$, $\mathrm{OR}=0.81$ ($0.57$--$1.15$), $p=0.259$ \\
+Desmoid & ViT + WORC & 25/114 & $r_{\mathrm{rb}}=-0.22$, $\mathrm{OR}=0.68$ ($0.43$--$1.06$), $p=0.090$ & $r_{\mathrm{rb}}=-0.10$, $\mathrm{OR}=0.83$ ($0.54$--$1.28$), $p=0.414$ \\
+Desmoid & COMET (slide aggregation) & 50/153 & $r_{\mathrm{rb}}=0.07$, $\mathrm{OR}=1.09$ ($0.79$--$1.50$), $p=0.482$ & $r_{\mathrm{rb}}=0.07$, $\mathrm{OR}=1.13$ ($0.82$--$1.56$), $p=0.445$ \\
+Desmoid & COMET (slide aggregation + PCA) & 46/157 & $r_{\mathrm{rb}}=-0.05$, $\mathrm{OR}=0.89$ ($0.64$--$1.25$), $p=0.599$ & $r_{\mathrm{rb}}=-0.02$, $\mathrm{OR}=0.95$ ($0.69$--$1.33$), $p=0.807$ \\
+Desmoid & COMET (MIL) & 39/164 & $r_{\mathrm{rb}}=-0.06$, $\mathrm{OR}=0.90$ ($0.63$--$1.28$), $p=0.578$ & $r_{\mathrm{rb}}=-0.06$, $\mathrm{OR}=0.90$ ($0.63$--$1.28$), $p=0.566$ \\
+Desmoid & COMET (MIL + PCA) & 40/163 & $r_{\mathrm{rb}}=-0.06$, $\mathrm{OR}=0.88$ ($0.62$--$1.25$), $p=0.549$ & $r_{\mathrm{rb}}=-0.07$, $\mathrm{OR}=0.89$ ($0.62$--$1.26$), $p=0.521$ \\
+\midrule
+Liver & CNN (MLP) & 76/110 & $r_{\mathrm{rb}}=-0.05$, $\mathrm{OR}=0.95$ ($0.71$--$1.27$), $p=0.539$ & $r_{\mathrm{rb}}=-0.01$, $\mathrm{OR}=1.01$ ($0.75$--$1.35$), $p=0.884$ \\
+Liver & CNN (MLP + PCA) & 75/111 & $r_{\mathrm{rb}}=0.01$, $\mathrm{OR}=1.05$ ($0.78$--$1.41$), $p=0.925$ & $r_{\mathrm{rb}}=0.06$, $\mathrm{OR}=1.14$ ($0.85$--$1.53$), $p=0.506$ \\
+Liver & ViT (MLP) & 47/139 & $r_{\mathrm{rb}}=-0.02$, $\mathrm{OR}=0.94$ ($0.68$--$1.31$), $p=0.814$ & $r_{\mathrm{rb}}=0.01$, $\mathrm{OR}=1.04$ ($0.74$--$1.44$), $p=0.897$ \\
+Liver & ViT (MLP + PCA) & 53/133 & $r_{\mathrm{rb}}=-0.03$, $\mathrm{OR}=0.92$ ($0.67$--$1.27$), $p=0.781$ & $r_{\mathrm{rb}}=0.03$, $\mathrm{OR}=1.07$ ($0.78$--$1.47$), $p=0.721$ \\
+Liver & FMCIB (MLP) & 66/120 & $r_{\mathrm{rb}}=-0.12$, $\mathrm{OR}=0.81$ ($0.60$--$1.10$), $p=0.161$ & $r_{\mathrm{rb}}=-0.10$, $\mathrm{OR}=0.85$ ($0.63$--$1.15$), $p=0.260$ \\
+Liver & FMCIB (MLP + PCA) & 60/126 & $r_{\mathrm{rb}}=-0.12$, $\mathrm{OR}=0.81$ ($0.60$--$1.11$), $p=0.173$ & $r_{\mathrm{rb}}=-0.09$, $\mathrm{OR}=0.86$ ($0.63$--$1.17$), $p=0.308$ \\
+Liver & FMCIB (paper architecture) & 57/129 & $r_{\mathrm{rb}}=-0.13$, $\mathrm{OR}=0.78$ ($0.57$--$1.07$), $p=0.149$ & $r_{\mathrm{rb}}=-0.10$, $\mathrm{OR}=0.84$ ($0.61$--$1.15$), $p=0.288$ \\
+Liver & FMCIB (paper architecture + PCA) & 69/117 & $r_{\mathrm{rb}}=-0.10$, $\mathrm{OR}=0.83$ ($0.61$--$1.12$), $p=0.244$ & $r_{\mathrm{rb}}=-0.06$, $\mathrm{OR}=0.90$ ($0.67$--$1.21$), $p=0.522$ \\
+Liver & CNN + WORC & 46/79 & $r_{\mathrm{rb}}=-0.05$, $\mathrm{OR}=0.91$ ($0.63$--$1.32$), $p=0.621$ & $r_{\mathrm{rb}}=0.01$, $\mathrm{OR}=1.04$ ($0.72$--$1.50$), $p=0.959$ \\
+Liver & ViT + WORC & 31/94 & $r_{\mathrm{rb}}=0.08$, $\mathrm{OR}=1.12$ ($0.74$--$1.70$), $p=0.524$ & $r_{\mathrm{rb}}=0.08$, $\mathrm{OR}=1.15$ ($0.76$--$1.73$), $p=0.498$ \\
+Liver & COMET (slide aggregation) & 45/141 & $r_{\mathrm{rb}}=-0.12$, $\mathrm{OR}=0.80$ ($0.57$--$1.13$), $p=0.224$ & $r_{\mathrm{rb}}=-0.09$, $\mathrm{OR}=0.85$ ($0.60$--$1.19$), $p=0.365$ \\
+Liver & COMET (slide aggregation + PCA) & 46/140 & $r_{\mathrm{rb}}=-0.07$, $\mathrm{OR}=0.87$ ($0.62$--$1.22$), $p=0.482$ & $r_{\mathrm{rb}}=-0.03$, $\mathrm{OR}=0.93$ ($0.67$--$1.30$), $p=0.749$ \\
+Liver & COMET (MIL) & 40/146 & $r_{\mathrm{rb}}=-0.06$, $\mathrm{OR}=0.86$ ($0.61$--$1.23$), $p=0.574$ & $r_{\mathrm{rb}}=-0.07$, $\mathrm{OR}=0.86$ ($0.60$--$1.22$), $p=0.511$ \\
+Liver & COMET (MIL + PCA) & 42/144 & $r_{\mathrm{rb}}=-0.09$, $\mathrm{OR}=0.83$ ($0.58$--$1.17$), $p=0.375$ & $r_{\mathrm{rb}}=-0.06$, $\mathrm{OR}=0.88$ ($0.62$--$1.24$), $p=0.536$ \\
+\midrule
+GIST & CNN (MLP) & 91/155 & $r_{\mathrm{rb}}=-0.07$, $\mathrm{OR}=0.87$ ($0.67$--$1.14$), $p=0.368$ & $r_{\mathrm{rb}}=-0.11$, $\mathrm{OR}=0.81$ ($0.63$--$1.06$), $p=0.164$ \\
+GIST & CNN (MLP + PCA) & 88/158 & $r_{\mathrm{rb}}=-0.11$, $\mathrm{OR}=0.79$ ($0.61$--$1.03$), $p=0.137$ & $r_{\mathrm{rb}}=-0.16$, $\mathrm{OR}=0.72$ ($0.55$--$0.94$), $p=0.035$ \\
+GIST & ViT (MLP) & 79/167 & $r_{\mathrm{rb}}=0.01$, $\mathrm{OR}=0.96$ ($0.73$--$1.26$), $p=0.933$ & $r_{\mathrm{rb}}=-0.01$, $\mathrm{OR}=0.93$ ($0.71$--$1.21$), $p=0.862$ \\
+GIST & ViT (MLP + PCA) & 71/175 & $r_{\mathrm{rb}}=0.03$, $\mathrm{OR}=0.98$ ($0.74$--$1.29$), $p=0.701$ & $r_{\mathrm{rb}}=-0.00$, $\mathrm{OR}=0.92$ ($0.70$--$1.22$), $p=0.994$ \\
+GIST & FMCIB (MLP) & 109/137 & $r_{\mathrm{rb}}=0.10$, $\mathrm{OR}=1.11$ ($0.87$--$1.43$), $p=0.181$ & $r_{\mathrm{rb}}=-0.03$, $\mathrm{OR}=0.91$ ($0.71$--$1.17$), $p=0.727$ \\
+GIST & FMCIB (MLP + PCA) & 99/147 & $r_{\mathrm{rb}}=0.04$, $\mathrm{OR}=1.03$ ($0.79$--$1.32$), $p=0.564$ & $r_{\mathrm{rb}}=-0.02$, $\mathrm{OR}=0.92$ ($0.71$--$1.19$), $p=0.748$ \\
+GIST & FMCIB (paper architecture) & 101/145 & $r_{\mathrm{rb}}=-0.01$, $\mathrm{OR}=0.93$ ($0.72$--$1.21$), $p=0.870$ & $r_{\mathrm{rb}}=-0.06$, $\mathrm{OR}=0.87$ ($0.67$--$1.12$), $p=0.414$ \\
+GIST & FMCIB (paper architecture + PCA) & 97/149 & $r_{\mathrm{rb}}=0.05$, $\mathrm{OR}=1.03$ ($0.80$--$1.33$), $p=0.475$ & $r_{\mathrm{rb}}=-0.01$, $\mathrm{OR}=0.94$ ($0.72$--$1.21$), $p=0.884$ \\
+GIST & CNN + WORC & 53/106 & $r_{\mathrm{rb}}=0.17$, $\mathrm{OR}=1.32$ ($0.93$--$1.88$), $p=0.075$ & $r_{\mathrm{rb}}=0.16$, $\mathrm{OR}=1.24$ ($0.87$--$1.78$), $p=0.105$ \\
+GIST & ViT + WORC & 48/111 & $r_{\mathrm{rb}}=0.19$, $\mathrm{OR}=1.31$ ($0.91$--$1.89$), $p=0.054$ & $r_{\mathrm{rb}}=0.19$, $\mathrm{OR}=1.34$ ($0.93$--$1.95$), $p=0.054$ \\
+GIST & COMET (slide aggregation) & 86/160 & $r_{\mathrm{rb}}=0.01$, $\mathrm{OR}=1.00$ ($0.77$--$1.30$), $p=0.884$ & $r_{\mathrm{rb}}=0.04$, $\mathrm{OR}=1.04$ ($0.80$--$1.36$), $p=0.645$ \\
+GIST & COMET (slide aggregation + PCA) & 88/158 & $r_{\mathrm{rb}}=0.03$, $\mathrm{OR}=1.03$ ($0.80$--$1.34$), $p=0.652$ & $r_{\mathrm{rb}}=0.05$, $\mathrm{OR}=1.07$ ($0.82$--$1.39$), $p=0.512$ \\
+GIST & COMET (MIL) & 74/172 & $r_{\mathrm{rb}}=-0.01$, $\mathrm{OR}=0.94$ ($0.71$--$1.23$), $p=0.872$ & $r_{\mathrm{rb}}=0.00$, $\mathrm{OR}=0.98$ ($0.75$--$1.29$), $p=0.977$ \\
+GIST & COMET (MIL + PCA) & 78/168 & $r_{\mathrm{rb}}=0.06$, $\mathrm{OR}=1.06$ ($0.81$--$1.38$), $p=0.460$ & $r_{\mathrm{rb}}=0.07$, $\mathrm{OR}=1.09$ ($0.83$--$1.42$), $p=0.368$ \\
+\midrule
+CRLM & CNN (MLP) & 34/36 & $r_{\mathrm{rb}}=-0.20$, $\mathrm{OR}=0.79$ ($0.48$--$1.28$), $p=0.150$ & $r_{\mathrm{rb}}=-0.22$, $\mathrm{OR}=0.76$ ($0.47$--$1.25$), $p=0.109$ \\
+CRLM & CNN (MLP + PCA) & 36/34 & $r_{\mathrm{rb}}=-0.22$, $\mathrm{OR}=0.76$ ($0.47$--$1.24$), $p=0.111$ & $r_{\mathrm{rb}}=-0.20$, $\mathrm{OR}=0.78$ ($0.48$--$1.27$), $p=0.158$ \\
+CRLM & ViT (MLP) & 32/38 & $r_{\mathrm{rb}}=-0.08$, $\mathrm{OR}=0.88$ ($0.54$--$1.42$), $p=0.592$ & $r_{\mathrm{rb}}=-0.01$, $\mathrm{OR}=1.05$ ($0.66$--$1.68$), $p=0.934$ \\
+CRLM & ViT (MLP + PCA) & 33/37 & $r_{\mathrm{rb}}=-0.08$, $\mathrm{OR}=0.87$ ($0.54$--$1.40$), $p=0.580$ & $r_{\mathrm{rb}}=0.01$, $\mathrm{OR}=1.26$ ($0.78$--$2.04$), $p=0.930$ \\
+CRLM & FMCIB (MLP) & 28/49 & $r_{\mathrm{rb}}=-0.02$, $\mathrm{OR}=0.92$ ($0.57$--$1.47$), $p=0.903$ & $r_{\mathrm{rb}}=-0.19$, $\mathrm{OR}=0.71$ ($0.42$--$1.20$), $p=0.167$ \\
+CRLM & FMCIB (MLP + PCA) & 33/44 & $r_{\mathrm{rb}}=0.13$, $\mathrm{OR}=1.18$ ($0.75$--$1.85$), $p=0.321$ & $r_{\mathrm{rb}}=-0.08$, $\mathrm{OR}=0.83$ ($0.52$--$1.34$), $p=0.557$ \\
+CRLM & FMCIB (paper architecture) & 33/44 & $r_{\mathrm{rb}}=-0.03$, $\mathrm{OR}=0.88$ ($0.55$--$1.39$), $p=0.809$ & $r_{\mathrm{rb}}=-0.13$, $\mathrm{OR}=0.79$ ($0.49$--$1.28$), $p=0.328$ \\
+CRLM & FMCIB (paper architecture + PCA) & 31/46 & $r_{\mathrm{rb}}=-0.10$, $\mathrm{OR}=0.81$ ($0.50$--$1.30$), $p=0.458$ & $r_{\mathrm{rb}}=-0.14$, $\mathrm{OR}=0.83$ ($0.52$--$1.35$), $p=0.311$ \\
+CRLM & CNN + WORC & 28/26 & $r_{\mathrm{rb}}=0.11$, $\mathrm{OR}=1.31$ ($0.80$--$2.17$), $p=0.494$ & $r_{\mathrm{rb}}=-0.02$, $\mathrm{OR}=1.07$ ($0.63$--$1.79$), $p=0.890$ \\
+CRLM & ViT + WORC & 19/35 & $r_{\mathrm{rb}}=-0.08$, $\mathrm{OR}=0.96$ ($0.58$--$1.60$), $p=0.651$ & $r_{\mathrm{rb}}=-0.14$, $\mathrm{OR}=0.77$ ($0.43$--$1.39$), $p=0.415$ \\
+CRLM & COMET (slide aggregation) & 40/37 & $r_{\mathrm{rb}}=0.02$, $\mathrm{OR}=0.96$ ($0.61$--$1.51$), $p=0.874$ & $r_{\mathrm{rb}}=0.04$, $\mathrm{OR}=1.14$ ($0.72$--$1.80$), $p=0.767$ \\
+CRLM & COMET (slide aggregation + PCA) & 38/39 & $r_{\mathrm{rb}}=0.09$, $\mathrm{OR}=1.08$ ($0.69$--$1.70$), $p=0.505$ & $r_{\mathrm{rb}}=0.05$, $\mathrm{OR}=1.16$ ($0.74$--$1.84$), $p=0.718$ \\
+CRLM & COMET (MIL) & 42/35 & $r_{\mathrm{rb}}=-0.09$, $\mathrm{OR}=0.81$ ($0.52$--$1.28$), $p=0.523$ & $r_{\mathrm{rb}}=-0.07$, $\mathrm{OR}=0.90$ ($0.57$--$1.41$), $p=0.609$ \\
+CRLM & COMET (MIL + PCA) & 45/32 & $r_{\mathrm{rb}}=0.04$, $\mathrm{OR}=0.99$ ($0.63$--$1.56$), $p=0.753$ & $r_{\mathrm{rb}}=0.11$, $\mathrm{OR}=1.11$ ($0.70$--$1.76$), $p=0.423$ \\
+\midrule
+Melanoma & CNN (MLP) & 64/39 & $r_{\mathrm{rb}}=0.04$, $\mathrm{OR}=0.85$ ($0.57$--$1.26$), $p=0.742$ & $r_{\mathrm{rb}}=0.09$, $\mathrm{OR}=1.00$ ($0.67$--$1.49$), $p=0.465$ \\
+Melanoma & CNN (MLP + PCA) & 66/37 & $r_{\mathrm{rb}}=-0.10$, $\mathrm{OR}=0.85$ ($0.57$--$1.26$), $p=0.423$ & $r_{\mathrm{rb}}=-0.01$, $\mathrm{OR}=0.92$ ($0.61$--$1.37$), $p=0.953$ \\
+Melanoma & ViT (MLP) & 52/51 & $r_{\mathrm{rb}}=0.17$, $\mathrm{OR}=1.53$ ($0.99$--$2.35$), $p=0.140$ & $r_{\mathrm{rb}}=0.27$, $\mathrm{OR}=1.75$ ($1.12$--$2.71$), $p=0.020$ \\
+Melanoma & ViT (MLP + PCA) & 54/49 & $r_{\mathrm{rb}}=0.24$, $\mathrm{OR}=1.65$ ($1.05$--$2.59$), $p=0.035$ & $r_{\mathrm{rb}}=0.24$, $\mathrm{OR}=1.54$ ($1.01$--$2.35$), $p=0.034$ \\
+Melanoma & FMCIB (MLP) & 46/57 & $r_{\mathrm{rb}}=-0.04$, $\mathrm{OR}=0.84$ ($0.56$--$1.25$), $p=0.718$ & $r_{\mathrm{rb}}=-0.01$, $\mathrm{OR}=0.93$ ($0.63$--$1.38$), $p=0.942$ \\
+Melanoma & FMCIB (MLP + PCA) & 48/55 & $r_{\mathrm{rb}}=0.01$, $\mathrm{OR}=0.93$ ($0.63$--$1.37$), $p=0.945$ & $r_{\mathrm{rb}}=-0.02$, $\mathrm{OR}=0.91$ ($0.62$--$1.35$), $p=0.864$ \\
+Melanoma & FMCIB (paper architecture) & 42/61 & $r_{\mathrm{rb}}=-0.00$, $\mathrm{OR}=0.86$ ($0.57$--$1.30$), $p=0.971$ & $r_{\mathrm{rb}}=-0.11$, $\mathrm{OR}=0.82$ ($0.54$--$1.23$), $p=0.351$ \\
+Melanoma & FMCIB (paper architecture + PCA) & 51/52 & $r_{\mathrm{rb}}=0.01$, $\mathrm{OR}=0.90$ ($0.61$--$1.34$), $p=0.966$ & $r_{\mathrm{rb}}=-0.05$, $\mathrm{OR}=0.95$ ($0.64$--$1.40$), $p=0.683$ \\
+Melanoma & CNN + WORC & 34/36 & $r_{\mathrm{rb}}=-0.21$, $\mathrm{OR}=0.82$ ($0.52$--$1.29$), $p=0.128$ & $r_{\mathrm{rb}}=-0.02$, $\mathrm{OR}=1.07$ ($0.69$--$1.66$), $p=0.902$ \\
+Melanoma & ViT + WORC & 29/41 & $r_{\mathrm{rb}}=0.03$, $\mathrm{OR}=1.22$ ($0.78$--$1.91$), $p=0.830$ & $r_{\mathrm{rb}}=0.13$, $\mathrm{OR}=1.20$ ($0.77$--$1.86$), $p=0.343$ \\
+Melanoma & COMET (slide aggregation) & 55/48 & $r_{\mathrm{rb}}=0.09$, $\mathrm{OR}=1.05$ ($0.71$--$1.55$), $p=0.426$ & $r_{\mathrm{rb}}=0.15$, $\mathrm{OR}=1.29$ ($0.86$--$1.93$), $p=0.182$ \\
+Melanoma & COMET (slide aggregation + PCA) & 52/51 & $r_{\mathrm{rb}}=0.06$, $\mathrm{OR}=0.98$ ($0.66$--$1.44$), $p=0.600$ & $r_{\mathrm{rb}}=0.09$, $\mathrm{OR}=1.10$ ($0.75$--$1.63$), $p=0.413$ \\
+Melanoma & COMET (MIL) & 61/42 & $r_{\mathrm{rb}}=-0.02$, $\mathrm{OR}=0.98$ ($0.66$--$1.45$), $p=0.869$ & $r_{\mathrm{rb}}=0.11$, $\mathrm{OR}=1.26$ ($0.84$--$1.91$), $p=0.331$ \\
+Melanoma & COMET (MIL + PCA) & 57/46 & $r_{\mathrm{rb}}=0.04$, $\mathrm{OR}=1.00$ ($0.67$--$1.47$), $p=0.748$ & $r_{\mathrm{rb}}=0.18$, $\mathrm{OR}=1.37$ ($0.91$--$2.07$), $p=0.129$ \\
+\bottomrule
+\end{tabular}%
+}
+\endgroup
+\end{table}

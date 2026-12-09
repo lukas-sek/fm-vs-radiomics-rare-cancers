@@ -24,7 +24,23 @@ DEFAULT_CSV = REPO_ROOT / "Results" / "all_mlp_cv_summaries.csv"
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "Results" / "nnFoundation"
 
 # Studentized range critical values q_alpha for alpha=0.05 (Demšar 2006)
-Q_ALPHA_05 = {2: 1.960, 3: 2.343, 4: 2.569, 5: 2.728, 6: 2.850, 7: 2.949, 8: 3.031}
+# Studentized range q_alpha (alpha=0.05) for Nemenyi CD; extend as methods grow.
+Q_ALPHA_05 = {
+    2: 1.960,
+    3: 2.343,
+    4: 2.569,
+    5: 2.728,
+    6: 2.850,
+    7: 2.949,
+    8: 3.031,
+    9: 3.102,
+    10: 3.164,
+    11: 3.219,
+    12: 3.268,
+    13: 3.313,
+    14: 3.354,
+    15: 3.391,
+}
 
 
 def parse_args() -> argparse.Namespace:

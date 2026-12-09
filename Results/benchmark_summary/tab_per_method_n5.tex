@@ -1,0 +1,36 @@
+\begin{table}[t]
+\centering
+\caption{Per-method cross-cohort comparison on cohort-mean ROC-AUC from the matched $N=5$ splits ($N=6$ datasets as blocks), including WORC AutoML on nnFoundation CNN/ViT features. Low power: only six paired cohort differences enter each test.}
+\label{tab:per_method_n5}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & Mean AUC & Mean Rank & Mean $\Delta$ vs WORC & Holm $p$ & Nemenyi \\
+\midrule
+\multicolumn{6}{@{}l@{}}{\textit{Handcrafted Radiomics}} \\
+WORC radiomics & \textbf{0.735 $\pm$ 0.121} & \textbf{3.67} & --- & --- & A \\
+\midrule
+\multicolumn{6}{@{}l@{}}{\textit{3D Volumetric Foundation Models}} \\
+CNN MLP & 0.568 $\pm$ 0.128 & 11.67 & -0.167 [-0.245, -0.089] & 0.438 & A \\
+CNN MLP+PCA & 0.554 $\pm$ 0.144 & 12.33 & -0.180 [-0.239, -0.122] & 0.438 & A \\
+ViT MLP & 0.675 $\pm$ 0.137 & 6.83 & -0.060 [-0.097, -0.022] & 0.438 & A \\
+ViT MLP+PCA & 0.677 $\pm$ 0.133 & 6.50 & -0.058 [-0.093, -0.022] & 0.438 & A \\
+FMCIB MLP & 0.645 $\pm$ 0.072 & 8.50 & -0.089 [-0.185, +0.006] & 1.000 & A \\
+FMCIB MLP+PCA & 0.659 $\pm$ 0.018 & 8.33 & -0.076 [-0.202, +0.050] & 1.000 & A \\
+FMCIB paper architecture & 0.644 $\pm$ 0.050 & 9.17 & -0.091 [-0.214, +0.032] & 1.000 & A \\
+FMCIB paper architecture + PCA & 0.639 $\pm$ 0.035 & 8.83 & -0.095 [-0.213, +0.023] & 0.844 & A \\
+WORC (CNN feats) & 0.595 $\pm$ 0.137 & 11.33 & -0.140 [-0.218, -0.062] & 0.438 & A \\
+WORC (ViT feats) & 0.703 $\pm$ 0.116 & 5.33 & -0.032 [-0.083, +0.020] & 1.000 & A \\
+\midrule
+\multicolumn{6}{@{}l@{}}{\textit{2D Slice-Based Foundation Models}} \\
+COMET slide-agg & 0.670 $\pm$ 0.173 & 7.33 & -0.064 [-0.141, +0.012] & 1.000 & A \\
+COMET slide-agg+PCA & 0.671 $\pm$ 0.159 & 7.33 & -0.063 [-0.131, +0.004] & 0.844 & A \\
+COMET MIL & 0.677 $\pm$ 0.218 & 6.17 & -0.057 [-0.184, +0.069] & 1.000 & A \\
+COMET MIL+PCA & 0.675 $\pm$ 0.187 & 6.67 & -0.059 [-0.153, +0.035] & 1.000 & A \\
+\midrule
+\multicolumn{6}{@{}l@{}}{Friedman $\chi^2_F$=24.38 ($p$=0.041); Iman--Davenport $F$=2.05 ($p$=0.026); Nemenyi CD=8.756.} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{0.3em}\footnotesize{$^{\dagger}$significantly lower / $^{\ddagger}$significantly higher than WORC radiomics across the six cohorts (Holm-adjusted two-sided Wilcoxon signed-rank on cohort-mean AUCs, $\alpha=0.05$). Nemenyi letters: methods sharing a letter are not significantly different.}
+\end{table}
