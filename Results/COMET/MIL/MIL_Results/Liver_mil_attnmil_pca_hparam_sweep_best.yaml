@@ -1,0 +1,14 @@
+training:
+  epochs: 40
+  batch_size: 32
+  lr: 0.009864417507160122
+  weight_decay: 0.1
+  dropout: 0.1
+  scheduler_step_size: 20
+  scheduler_gamma: 0.5
+  hidden_dim: null
+  attn_dim: 64
+  head_dim: null
+  seed: 42
+pca:
+  n_components: 40

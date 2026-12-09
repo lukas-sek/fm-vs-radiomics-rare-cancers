@@ -162,7 +162,12 @@ venv.bak/
 
 # Cached foundation-model embeddings (large; keep local only)
 **/*_features.csv
+**/*_features.csv.gz
 **/Features/
+**/features/
+
+# Too large for GitHub (~383 MB)
+Results/COMET/Finetune/worc_Liver_tokens_split00_task.pt
 
 # Spyder project settings
 .spyderproject

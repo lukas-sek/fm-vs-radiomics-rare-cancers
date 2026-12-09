@@ -1,0 +1,32 @@
+{
+  "dataset": "Liver",
+  "backbone": "mil",
+  "config": "/home/lukas/fm-vs-radiomics-rare-cancers/Results/COMET/MIL/MIL_Results/Liver_mil_attnmil_pca_hparam_sweep_best.yaml",
+  "token_dim": 512,
+  "n_components": 40,
+  "orig_features": "/home/lukas/fm-vs-radiomics-rare-cancers/Results/COMET/MIL/Liver_mil_features.csv",
+  "aug_features": "/home/lukas/fm-vs-radiomics-rare-cancers/Results/COMET/MIL/Liver_mil_augmented_features.csv",
+  "cache_dir": "/home/lukas/fm-vs-radiomics-rare-cancers/data/comet/cache/Liver_mil_bags",
+  "splits": "/home/lukas/fm-vs-radiomics-rare-cancers/crossvalidationsplits/crossvalidationsplits_Liver.csv",
+  "pinfo": "/home/lukas/fm-vs-radiomics-rare-cancers/metadata/pinfo_Liver.csv",
+  "output_dir": "/home/lukas/fm-vs-radiomics-rare-cancers/Results/COMET/MIL/MIL_Results",
+  "output_tag": "",
+  "epochs": 40,
+  "batch_size": 32,
+  "lr": 0.009864417507160122,
+  "scheduler_step_size": 20,
+  "scheduler_gamma": 0.5,
+  "weight_decay": 0.1,
+  "dropout": 0.1,
+  "hidden_dim": null,
+  "attn_dim": 64,
+  "head_dim": null,
+  "seed": 42,
+  "device": "cuda",
+  "max_splits": null,
+  "save_attention": false,
+  "bag_size": 29,
+  "bag_meta": {
+    "bag_size": 29
+  }
+}
