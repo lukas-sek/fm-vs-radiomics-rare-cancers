@@ -1,0 +1,18 @@
+dataset: Liver
+paths:
+  orig_features: /home/lukas/fm-vs-radiomics-rare-cancers/Results/fmcib/features/Liver_fmcib_original_features.csv
+  aug_features: /home/lukas/fm-vs-radiomics-rare-cancers/Results/fmcib/features/Liver_fmcib_augmentation_features.csv
+  splits: /home/lukas/crossvalidationsplits/crossvalidationsplits_Liver.csv
+  pinfo: /home/lukas/metadata/pinfo_Liver.csv
+  output_dir: /home/lukas/experiments/Results/FMCIB
+training:
+  epochs: 40
+  batch_size: 16
+  lr: 0.005760769867453525
+  weight_decay: 0.001
+  scheduler_step_size: 20
+  scheduler_gamma: 0.5
+  seed: 42
+  dropout: 0.0
+pca:
+  n_components: 10

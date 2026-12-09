@@ -1,0 +1,17 @@
+dataset: Liver
+paths:
+  orig_features: /home/lukas/experiments/Results/FMCIB/Liver_fmcib_original_features.csv
+  aug_features: /home/lukas/experiments/Results/FMCIB/Liver_fmcib_augmentation_features.csv
+  splits: /home/lukas/crossvalidationsplits/crossvalidationsplits_Liver.csv
+  pinfo: /home/lukas/metadata/pinfo_Liver.csv
+  output_dir: /home/lukas/experiments/Results/fmcib_hidden_adjusted
+training:
+  epochs: 20
+  batch_size: 64
+  lr: 0.0005070982740912409
+  weight_decay: 0.1
+  scheduler_step_size: 10
+  scheduler_gamma: 0.5
+  seed: 42
+pca:
+  n_components: 40
