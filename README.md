@@ -1,6 +1,6 @@
 # On Clinical Transferability of Medical Foundation Models: Beyond Malignancy Prediction in Cancer Imaging
 
-Code and results for the MIDL 2027 submission (Lukas Sekinger and Kaisar Kushibar, under review). Frozen nnFoundation, CoM³eT, and FMCIB features are compared with WORC radiomics on Lipo, Desmoid, Liver, GIST, CRLM, and Melanoma.
+Code and results for the MIDL 2027 submission (Lukas Sekinger and Kaisar Kushibar). Frozen nnFoundation, CoM³eT, and FMCIB features are compared with WORC radiomics on Lipo, Desmoid, Liver, GIST, CRLM, and Melanoma.
 
 Paper tables: `Results/benchmark_summary/`.
 
