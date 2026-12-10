@@ -1,0 +1,12 @@
+﻿# Separate environment for experiments/nnFoundation/nnfoundation_worc_automl.py.
+# Do not install into the main project venv.
+#   py -3.11 -m venv .venv-worc
+#   .\.venv-worc\Scripts\Activate.ps1
+#   pip install -r requirements-worc.txt
+#
+# Direct imports from the script; WORC pulls the rest (PREDICT, pyradiomics, ...).
+numpy==1.26.3
+pandas==2.3.3
+tables==3.11.1
+fastr==3.4.0
+WORC @ git+https://github.com/MStarmans91/WORC.git@bcf6a0e49ff2ecd778086dfe54027759b42212b3
