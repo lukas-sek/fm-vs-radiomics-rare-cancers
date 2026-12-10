@@ -24,4 +24,13 @@ py -3.11 -m venv .venv
 pip install -r requirements.txt
 ```
 
-Rebuild the tables with `scripts/run_worc_method_benchmark.py` and `scripts/analyze_paired_auc_benchmark.py`.
+WORC AutoML on nnFoundation features needs a second environment (`requirements-worc.txt`). Do not mix it with the main venv:
+
+```powershell
+py -3.11 -m venv .venv-worc
+.\.venv-worc\Scripts\Activate.ps1
+pip install -r requirements-worc.txt
+python experiments/nnFoundation/nnfoundation_worc_automl.py --dataset Liver --backbone nncnn
+```
+
+Outputs go to `Results/nnFoundation/nnFoundation-WORC`. Rebuild the paper tables with `scripts/run_worc_method_benchmark.py` and `scripts/analyze_paired_auc_benchmark.py`.
